@@ -24,11 +24,11 @@ class Strict(BaseModel):
 
 class DataCfg(Strict):
     version: Name = "v1"
-    train_size: int = Field(2000, ge=50, le=20000)
+    train_size: int = Field(default=2000, ge=50, le=20000)
     seed: int = 1
     train_layouts: tuple[str, ...] = TRAIN_LAYOUTS  # the dev layout is held out
     dev_layout: str = DEV_LAYOUT
-    dev_size: int = Field(300, ge=20)
+    dev_size: int = Field(default=300, ge=20)
     constrained_decoding: bool = False  # evaluation only: JSON-schema grammar on or off
 
     @model_validator(mode="after")
@@ -39,9 +39,9 @@ class DataCfg(Strict):
 
 
 class LoraCfg(Strict):
-    rank: int = Field(16, ge=1, le=256)
+    rank: int = Field(default=16, ge=1, le=256)
     alpha: int | None = None  # defaults to 2 * rank
-    dropout: float = Field(0.05, ge=0.0, lt=0.5)
+    dropout: float = Field(default=0.05, ge=0.0, lt=0.5)
     target_modules: tuple[str, ...] = DEFAULT_TARGETS
 
     @property
@@ -50,24 +50,24 @@ class LoraCfg(Strict):
 
 
 class SftCfg(Strict):
-    learning_rate: float = Field(2e-4, gt=1e-7, lt=1e-2)
-    epochs: float = Field(2.0, gt=0, le=20)
-    per_device_batch: int = Field(4, ge=1, le=64)
-    grad_accum: int = Field(4, ge=1, le=256)
-    max_seq_len: int = Field(2048, ge=256, le=16384)
-    warmup_ratio: float = Field(0.05, ge=0, le=0.5)
-    save_every_steps: int = Field(100, ge=10)
+    learning_rate: float = Field(default=2e-4, gt=1e-7, lt=1e-2)
+    epochs: float = Field(default=2.0, gt=0, le=20)
+    per_device_batch: int = Field(default=4, ge=1, le=64)
+    grad_accum: int = Field(default=4, ge=1, le=256)
+    max_seq_len: int = Field(default=2048, ge=256, le=16384)
+    warmup_ratio: float = Field(default=0.05, ge=0, le=0.5)
+    save_every_steps: int = Field(default=100, ge=10)
     seed: int = 1
     fp16: bool = True  # T4 has no bf16
 
 
 class DpoCfg(Strict):
-    beta: float = Field(0.1, gt=0, le=2)
-    learning_rate: float = Field(5e-6, gt=1e-8, lt=1e-3)
-    epochs: float = Field(1.0, gt=0, le=10)
-    samples_per_invoice: int = Field(4, ge=2, le=16)
-    temperature: float = Field(0.8, gt=0, le=2)
-    max_pairs: int = Field(4000, ge=50)
+    beta: float = Field(default=0.1, gt=0, le=2)
+    learning_rate: float = Field(default=5e-6, gt=1e-8, lt=1e-3)
+    epochs: float = Field(default=1.0, gt=0, le=10)
+    samples_per_invoice: int = Field(default=4, ge=2, le=16)
+    temperature: float = Field(default=0.8, gt=0, le=2)
+    max_pairs: int = Field(default=4000, ge=50)
     seed: int = 1
 
 
@@ -76,9 +76,9 @@ class RunCfg(Strict):
     kind: Literal["sft", "sft+dpo", "eval"] = "sft"
     base_model: str  # Hugging Face id; the revision is pinned in `base_revision`
     base_revision: str = Field(min_length=7)  # commit hash of the model repository
-    data: DataCfg = DataCfg()
-    lora: LoraCfg = LoraCfg()
-    sft: SftCfg = SftCfg()
+    data: DataCfg = Field(default_factory=DataCfg)
+    lora: LoraCfg = Field(default_factory=LoraCfg)
+    sft: SftCfg = Field(default_factory=SftCfg)
     dpo: DpoCfg | None = None
     output_dir: Path = Path("runs")
 
