@@ -26,14 +26,26 @@
 - No torch/transformers/peft in the session: training code can only be tested on a tiny CPU path if those are installed from the
   package index; check before relying on it (`pip download` works in the session, Hugging Face is blocked).
 
+## Done since (M1 part 2)
+- `src/smt/data.py`: records built with the agent's generator, `read_document`, `document_prompt` and schema; `answer_text` is the
+  inverse of the agent's `_parse` (round-trip test). `src/smt/vendor.py` puts the vendored modules on `sys.path` and `PYTHONPATH`
+  (the document reader runs as a subprocess).
+- `src/smt/leakage.py`: exact and MinHash near-duplicate counts, layout and shared-document asserts. The test split is checked
+  against `vendor/invoice_audit/test_split_ids.json` (ids, layouts, scan flags from the agent's `results/test-rules.json`).
+- `src/smt/build_data.py`: `python -m smt.build_data --out data/v1` writes train (nested 500/1000/2000/4000), dev, test JSONL, file
+  hashes and `results/data_report.json`. `--scan-share` only changes train and dev; the test plan is never altered.
+  A local run took 1m47 for 60 + 20 + 150 invoices (about 0.5 s each, mostly the document-reader subprocess), so the full 4,000 +
+  300 + 150 build takes about 40 minutes and belongs in the Kaggle kernel (with Tesseract).
+
 ## Next (in this order)
-1. M1 data builder `src/smt/data.py`: generate train (nested prefixes 500/1000/2000/4000), dev (300, `banner`), test (PLANS["test"]);
-   text per sample via the vendored document layer; targets as compact JSON in the agent's schema; JSONL with layout, seed and hashes.
-2. Dedup (exact + MinHash) and leakage report (`results/data_report.json`), unseen-identity test variant, test-split check
-   against the agent's result ids.
-3. M2 evaluation harness using the vendored scorer; rules baseline must equal the agent's `test-rules.json`.
-4. Then M3 onward as in docs/design.md section 7. Models and revisions: check on the official model pages first (HF is blocked in the
-   session; write them to `docs/models.md` from a Kaggle run or from the model page if reachable).
+1. Unseen-identity test variant (replace supplier/buyer names and GSTINs with unseen valid ones; the generator draws suppliers from a
+   fixed list in `synth/catalogue.py` / `world.py`) and the "fields that never repeat" scoring split; entity overlap counts in the report.
+2. M2 evaluation harness using the vendored scorer (`invoice_audit.evals.scoring`); the rules baseline must equal the agent's
+   `results/test-rules.json` (compare numbers); a CPU tiny-model smoke path.
+3. A Kaggle data kernel (Tesseract available) that runs `smt.build_data` and saves `data_report.json`; submit through `jobs/`
+   (see the control repo's jobs/README.md; kernel files in `kaggle/`), then collect.
+4. M3 onward as in docs/design.md section 7. Base model and revision: check on the official model page (HF is blocked in the session),
+   write `docs/models.md`. No torch/transformers/peft in the session yet.
 
 ## Known problems
 - invoice-audit-agent was at `ready` when vendored (`b2917ab`); if it changes its generator or scoring later, re-run the vendor script,
