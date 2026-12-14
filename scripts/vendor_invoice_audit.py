@@ -23,6 +23,7 @@ ROOTS = [
     "invoice_audit.evals.scoring",
     "invoice_audit.extraction.model_reader",
     "invoice_audit.synth.layouts",
+    "invoice_audit.extraction.rules_reader",
 ]
 EXTRA = [  # non-Python files the code loads at run time
     "invoice_audit/synth/fonts/Hind-Bold.ttf",

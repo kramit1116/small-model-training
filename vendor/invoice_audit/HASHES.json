@@ -22,6 +22,7 @@
  "invoice_audit/extraction/normalise.py": "9868bcd2ecd3a8ebbcf5e44650820265bb296e41fa4f67cbe742d56cddf00e7d",
  "invoice_audit/extraction/provider.py": "ab70bc5335b5e22a5dab16efec2ecb91817813ce5fde103c9abb31ef371163f3",
  "invoice_audit/extraction/repair.py": "b771e66d4eaa823043e12cb25fd6c250ef22141c5bdf3e9a513459f043cb2564",
+ "invoice_audit/extraction/rules_reader.py": "d8b3ec2d590402d38456b6efb2702b81518cf1469afe8e9d2ddd273a8b1b9965",
  "invoice_audit/gst/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
  "invoice_audit/gst/data/rates.json": "51f396ff63472b1a2bed6597719f4ed3553842d69d6e2cc0b1b1bfdc3fac54ba",
  "invoice_audit/gst/gstin.py": "a156ba8efa4ea71c33fcaa05a509192d4654d83400e9c2390de105b0b5e2c160",
