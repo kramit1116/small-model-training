@@ -70,3 +70,13 @@ def test_scanned_documents_are_skipped_without_tesseract_and_counted() -> None:
         assert list(data.build_records(plan)) == []
     else:
         pytest.skip("tesseract present: scans are read, not skipped")
+
+
+def test_scan_share_override_never_touches_the_test_plan() -> None:
+    from invoice_audit.synth.dataset import PLANS
+
+    from smt.build_data import plans
+
+    ps = plans(10, 5, 0.0)
+    assert ps["test"] == PLANS["test"] and ps["train"].scan_share == 0.0 and ps["dev"].scan_share == 0.0
+    assert ps["train"].seed not in (11, 22, 33) and ps["dev"].seed not in (11, 22, 33)
