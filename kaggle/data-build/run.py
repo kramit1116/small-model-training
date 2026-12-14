@@ -34,6 +34,7 @@ if repo.exists():
     shutil.rmtree(repo)
 sh("git", "clone", "-q", bundle, str(repo))
 if not shutil.which("tesseract"):
+    sh("apt-get", "update", "-q")
     sh("apt-get", "install", "-y", "-q", "tesseract-ocr", "tesseract-ocr-eng")
 version = sh("tesseract", "--version").splitlines()[0]
 sh(sys.executable, "-m", "pip", "install", "-q", "-e", ".[data]", cwd=repo)
