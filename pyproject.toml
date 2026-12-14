@@ -2,7 +2,7 @@
 name = "smt"
 version = "0.1.0"
 description = "When does a small fine-tuned model beat a large prompted one? LoRA and preference tuning on GST invoice field extraction"
-requires-python = ">=3.13"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
   "pydantic>=2.9",
@@ -37,7 +37,7 @@ extend-exclude = ["vendor"]
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.12"
 strict = true
 files = ["src"]
 ignore_missing_imports = true
