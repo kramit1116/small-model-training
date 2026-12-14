@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 import pytest
@@ -87,3 +88,9 @@ def test_threaded_reading_gives_the_same_records_in_the_same_order(tmp_path: Pat
     one = list(data.build_records(plan, tmp_path / "a"))
     many = list(data.build_records(plan, tmp_path / "b", workers=4))
     assert one == many and len(one) == 5
+
+
+@pytest.mark.skipif(shutil.which("tesseract") is None, reason="needs Tesseract")
+def test_scanned_documents_read_in_threads_match_the_single_thread_result(tmp_path: Path) -> None:
+    plan = Plan("train", 4, seed=3, scan_share=1.0)
+    assert list(data.build_records(plan, tmp_path / "a", workers=3)) == list(data.build_records(plan, tmp_path / "b"))

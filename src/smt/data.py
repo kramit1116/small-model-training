@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import tempfile
 from collections.abc import Iterator
@@ -83,6 +84,9 @@ def build_records(plan: Plan, work: Path | None = None, workers: int = 1) -> Ite
         if workers <= 1:
             found = [_record(s, root, plan.seed) for s in samples]
         else:
+            # Tesseract starts one OpenMP thread per core. The reader limits CPU seconds per process, so with several
+            # documents at once the threads would use up that limit: one thread each, parallelism from our workers.
+            os.environ.setdefault("OMP_THREAD_LIMIT", "1")
             with ThreadPoolExecutor(workers) as pool:
                 found = list(pool.map(lambda s: _record(s, root, plan.seed), samples))
         for rec in found:
