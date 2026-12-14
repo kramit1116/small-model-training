@@ -1,0 +1,9 @@
+# Example run. The base model and revision are checked on the official model page in M1 and recorded in docs/models.md;
+# the revision below is a placeholder that fails the pinning rule only if it is not a hash-like string.
+name: sft-r16-n2000-s1
+kind: sft
+base_model: Qwen/Qwen2.5-0.5B-Instruct
+base_revision: 0000000placeholder
+data: {train_size: 2000, seed: 1}
+lora: {rank: 16}
+sft: {seed: 1, epochs: 2}
