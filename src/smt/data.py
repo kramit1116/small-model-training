@@ -12,6 +12,7 @@ import json
 import re
 import tempfile
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -68,16 +69,23 @@ class Record:
     text_hash: str
 
 
-def build_records(plan: Plan, work: Path | None = None) -> Iterator[Record]:
-    """Generate `plan`, read each document the way the agent does, and yield records.
+def build_records(plan: Plan, work: Path | None = None, workers: int = 1) -> Iterator[Record]:
+    """Generate `plan`, read each document the way the agent does, and yield records in plan order.
 
     Scanned documents need Tesseract. When it is missing they are skipped (the Kaggle build has it), and the caller
-    can count them with `count_scanned`.
+    can count them with `count_scanned`. Reading runs a subprocess per document, so `workers` threads speed it up
+    without changing the result or the order.
     """
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) if work is None else work
-        for sample in generate(plan, root / "files"):
-            rec = _record(sample, root, plan.seed)
+        samples = list(generate(plan, root / "files"))
+        found: list[Record | None]
+        if workers <= 1:
+            found = [_record(s, root, plan.seed) for s in samples]
+        else:
+            with ThreadPoolExecutor(workers) as pool:
+                found = list(pool.map(lambda s: _record(s, root, plan.seed), samples))
+        for rec in found:
             if rec is not None:
                 yield rec
 

@@ -80,3 +80,10 @@ def test_scan_share_override_never_touches_the_test_plan() -> None:
     ps = plans(10, 5, 0.0)
     assert ps["test"] == PLANS["test"] and ps["train"].scan_share == 0.0 and ps["dev"].scan_share == 0.0
     assert ps["train"].seed not in (11, 22, 33) and ps["dev"].seed not in (11, 22, 33)
+
+
+def test_threaded_reading_gives_the_same_records_in_the_same_order(tmp_path: Path) -> None:
+    plan = Plan("train", 5, seed=4, scan_share=0.0)
+    one = list(data.build_records(plan, tmp_path / "a"))
+    many = list(data.build_records(plan, tmp_path / "b", workers=4))
+    assert one == many and len(one) == 5

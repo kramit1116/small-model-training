@@ -53,9 +53,10 @@ def main() -> None:
     ap.add_argument("--train-n", type=int, default=max(DATA_SIZES))
     ap.add_argument("--dev-n", type=int, default=300)
     ap.add_argument("--scan-share", type=float, default=None, help="override the share of scans in train and dev only")
+    ap.add_argument("--workers", type=int, default=1, help="threads reading documents (same result, faster)")
     a = ap.parse_args()
     ps = plans(a.train_n, a.dev_n, a.scan_share)
-    recs: dict[str, list[Record]] = {k: list(build_records(p)) for k, p in ps.items()}
+    recs: dict[str, list[Record]] = {k: list(build_records(p, workers=a.workers)) for k, p in ps.items()}
     hashes = {k: to_jsonl(v, a.out / f"{k}.jsonl") for k, v in recs.items()}
     for n in DATA_SIZES:
         if n <= len(recs["train"]):
