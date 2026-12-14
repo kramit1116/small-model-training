@@ -22,6 +22,7 @@ from invoice_audit.synth.dataset import PLANS, Plan
 from smt.config import DATA_SIZES
 from smt.data import Record, build_records, count_scanned, to_jsonl
 from smt.leakage import assert_no_leakage, leakage_report
+from smt.unseen import entity_overlap, unseen_variant
 
 TRAIN_SEED = 1001  # the agent uses 11 for its own 300 training invoices, 22 dev, 33 test
 DEV_SEED = 2002
@@ -59,12 +60,19 @@ def main() -> None:
     for n in DATA_SIZES:
         if n <= len(recs["train"]):
             hashes[f"train_{n}"] = to_jsonl(recs["train"][:n], a.out / f"train_{n}.jsonl")
+    variant, variant_skipped = unseen_variant(recs["test"])
+    hashes["test_unseen"] = to_jsonl(variant, a.out / "test_unseen.jsonl")
     leak = leakage_report(recs["train"], recs["dev"], recs["test"])
     report = {
         "date": datetime.now(UTC).strftime("%Y-%m-%d"), "commit": commit(), "platform": platform.platform(),
         "plans": {k: {"count": p.count, "seed": p.seed, "scan_share": p.scan_share} for k, p in ps.items()},
         "scans_skipped_no_tesseract": {k: count_scanned(p) - sum(r.scanned for r in recs[k]) for k, p in ps.items()},
         "records": {k: len(v) for k, v in recs.items()}, "file_sha256": hashes, "leakage": leak,
+        "entity_overlap_with_train": {
+            "dev": entity_overlap(recs["train"], recs["dev"]), "test": entity_overlap(recs["train"], recs["test"]),
+            "test_unseen": entity_overlap(recs["train"], variant),
+        },
+        "test_unseen_records": len(variant), "test_unseen_skipped_identity_not_in_text": variant_skipped,
     }  # fmt: skip
     a.report.parent.mkdir(parents=True, exist_ok=True)
     a.report.write_text(json.dumps(report, indent=2))

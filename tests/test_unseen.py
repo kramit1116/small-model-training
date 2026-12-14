@@ -49,3 +49,19 @@ def test_unseen_variant_has_zero_entity_overlap_with_training(tmp_path: Path) ->
 def test_record_is_left_alone_when_the_name_is_not_in_the_prompt() -> None:
     r = data.Record("x", "test", "l", False, 1, "nothing here", json.dumps({"supplier_name": "Foo Ltd"}), "h")
     assert unseen.unseen_identity(r) == (r, False)
+
+
+def test_build_data_writes_the_unseen_test_file_and_overlap_counts(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    out, report = tmp_path / "d", tmp_path / "r.json"
+    subprocess.run(
+        [sys.executable, "-m", "smt.build_data", "--out", str(out), "--report", str(report), "--train-n", "6",
+         "--dev-n", "4", "--scan-share", "0.0"],
+        check=True, capture_output=True,
+    )  # fmt: skip
+    rep = json.loads(report.read_text())
+    ov = rep["entity_overlap_with_train"]
+    assert ov["test_unseen"]["all_identities_seen"] == 0
+    assert (out / "test_unseen.jsonl").exists() and rep["test_unseen_records"] > 0
