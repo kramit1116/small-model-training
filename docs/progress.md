@@ -37,15 +37,28 @@
   A local run took 1m47 for 60 + 20 + 150 invoices (about 0.5 s each, mostly the document-reader subprocess), so the full 4,000 +
   300 + 150 build takes about 40 minutes and belongs in the Kaggle kernel (with Tesseract).
 
+## Done since (M1 part 3, M2)
+- Fixed: the `data/` ignore rule hid `vendor/.../gst/data/rates.json` (anchored to `/data/`; file added; hash matches HASHES.json).
+- `src/smt/unseen.py`: unseen-identity variant (new names, valid GSTINs with the same state code) and `entity_overlap`; `build_data`
+  writes `test_unseen.jsonl` and the overlap in the report. Scans whose OCR text lacks the exact name are not rewritten and are counted
+  (local run with OCR: 130 of 150 rewritten, 20 skipped). Finding: the buyer is the same company on every invoice, so buyer name is
+  "seen" in 150/150 test records; supplier GSTIN in 90/150 (12-invoice train sample in the local check; the real number comes with the full build).
+- `src/smt/evaluate.py` + `score.py`: answers scored with the agent's `_parse`, `build_extraction`, `ReadingScore`; page lines are rebuilt
+  from the prompt text (scan confidence fixed at 0.9, one call per invoice, no repair call: differences from the agent's own run).
+  Paired bootstrap, `python -m smt.score`.
+- `src/smt/baselines.py`: rules baseline. `tests/test_baselines.py` shows it equals the agent's `test-rules.json` digital part (95 invoices,
+  every field accuracy). Scanned part not compared (needs Tesseract 5.5.5 as in the agent's run; session has 5.3.4).
+- Python 3.11 support (Kaggle): data/evaluate tests run on 3.11 in a venv.
+- `build_data --workers N` (threads; `OMP_THREAD_LIMIT=1` so Tesseract does not use up the reader's CPU limit); identical output.
+- `kaggle/data-build/` kernel, tested locally from a git bundle with Tesseract (apt installs it; `apt-get update` first).
+- `docs/models.md`: Qwen3.5-0.8B (Apache-2.0), revision to be recorded by the first kernel that loads it.
+
 ## Next (in this order)
-1. Unseen-identity test variant (replace supplier/buyer names and GSTINs with unseen valid ones; the generator draws suppliers from a
-   fixed list in `synth/catalogue.py` / `world.py`) and the "fields that never repeat" scoring split; entity overlap counts in the report.
-2. M2 evaluation harness using the vendored scorer (`invoice_audit.evals.scoring`); the rules baseline must equal the agent's
-   `results/test-rules.json` (compare numbers); a CPU tiny-model smoke path.
-3. A Kaggle data kernel (Tesseract available) that runs `smt.build_data` and saves `data_report.json`; submit through `jobs/`
-   (see the control repo's jobs/README.md; kernel files in `kaggle/`), then collect.
-4. M3 onward as in docs/design.md section 7. Base model and revision: check on the official model page (HF is blocked in the session),
-   write `docs/models.md`. No torch/transformers/peft in the session yet.
+1. Submit `kaggle/data-build` via jobs (job branch in the control repo), collect `data_report.json`; read the real overlap numbers.
+2. M3: training code (`smt.train_sft`: TRL SFTTrainer + PEFT, answer-token loss, resume, length report) and a CPU tiny-model path.
+   No torch/transformers in the session; try `pip install torch --index-url https://download.pytorch.org/whl/cpu` and a tiny random
+   Qwen-like config built locally (Hugging Face is blocked). Check TRL/PEFT versions in the registry, pin them.
+3. Kaggle SFT kernel; budget plan from measured tokens/s; then M4 onward as in docs/design.md section 7.
 
 ## Known problems
 - invoice-audit-agent was at `ready` when vendored (`b2917ab`); if it changes its generator or scoring later, re-run the vendor script,
