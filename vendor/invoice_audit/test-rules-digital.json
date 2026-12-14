@@ -1,0 +1,99 @@
+{
+ "digital": {
+  "fields": {
+   "buyer_gstin": {
+    "accuracy": 0.5474,
+    "missed": 0,
+    "wrong": 43
+   },
+   "buyer_name": {
+    "accuracy": 0.0,
+    "missed": 95,
+    "wrong": 0
+   },
+   "cgst_amount": {
+    "accuracy": 0.375,
+    "missed": 10,
+    "wrong": 0
+   },
+   "cgst_rate": {
+    "accuracy": 0.0,
+    "missed": 8,
+    "wrong": 0
+   },
+   "grand_total": {
+    "accuracy": 0.0,
+    "missed": 95,
+    "wrong": 0
+   },
+   "igst_amount": {
+    "accuracy": 0.4684,
+    "missed": 42,
+    "wrong": 0
+   },
+   "igst_rate": {
+    "accuracy": 0.0,
+    "missed": 42,
+    "wrong": 0
+   },
+   "invoice_date": {
+    "accuracy": 0.0,
+    "missed": 95,
+    "wrong": 0
+   },
+   "invoice_number": {
+    "accuracy": 0.0,
+    "missed": 95,
+    "wrong": 0
+   },
+   "place_of_supply": {
+    "accuracy": 0.5474,
+    "missed": 43,
+    "wrong": 0
+   },
+   "po_number": {
+    "accuracy": 0.0,
+    "missed": 93,
+    "wrong": 2
+   },
+   "round_off": {
+    "accuracy": 0.0,
+    "missed": 49,
+    "wrong": 0
+   },
+   "sgst_amount": {
+    "accuracy": 0.375,
+    "missed": 10,
+    "wrong": 0
+   },
+   "sgst_rate": {
+    "accuracy": 0.0,
+    "missed": 8,
+    "wrong": 0
+   },
+   "supplier_gstin": {
+    "accuracy": 0.5474,
+    "missed": 0,
+    "wrong": 43
+   },
+   "supplier_name": {
+    "accuracy": 0.5474,
+    "missed": 0,
+    "wrong": 43
+   },
+   "taxable_total": {
+    "accuracy": 0.0,
+    "missed": 95,
+    "wrong": 0
+   }
+  },
+  "fully_correct_invoices": 0,
+  "invoices": 95,
+  "line_items": {
+   "f1": 0.0,
+   "precision": 0.0,
+   "recall": 0.0
+  }
+ },
+ "source": "invoice-audit-agent results/test-rules.json at commit b2917ab (run commit 0a2862a, 2026-12-14 08:28 UTC)"
+}
