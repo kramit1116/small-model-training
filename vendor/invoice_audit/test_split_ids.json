@@ -1,0 +1,755 @@
+{
+"source": "invoice-audit-agent results/test-rules.json at b2917ab",
+"samples": [
+{
+"id": "test-0001",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0002",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0003",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0004",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0005",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0006",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0007",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0008",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0009",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0010",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0011",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0012",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0013",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0014",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0015",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0016",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0017",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0018",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0019",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0020",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0021",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0022",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0023",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0024",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0025",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0026",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0027",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0028",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0029",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0030",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0031",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0032",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0033",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0034",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0035",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0036",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0037",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0038",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0039",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0040",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0041",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0042",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0043",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0044",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0045",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0046",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0047",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0048",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0049",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0050",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0051",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0052",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0053",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0054",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0055",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0056",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0057",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0058",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0059",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0060",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0061",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0062",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0063",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0064",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0065",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0066",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0067",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0068",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0069",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0070",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0071",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0072",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0073",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0074",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0075",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0076",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0077",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0078",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0079",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0080",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0081",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0082",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0083",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0084",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0085",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0086",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0087",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0088",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0089",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0090",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0091",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0092",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0093",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0094",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0095",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0096",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0097",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0098",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0099",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0100",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0101",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0102",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0103",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0104",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0105",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0106",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0107",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0108",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0109",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0110",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0111",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0112",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0113",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0114",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0115",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0116",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0117",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0118",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0119",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0120",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0121",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0122",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0123",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0124",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0125",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0126",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0127",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0128",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0129",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0130",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0131",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0132",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0133",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0134",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0135",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0136",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0137",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0138",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0139",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0140",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0141",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0142",
+"layout": "letterhead",
+"scanned": true
+},
+{
+"id": "test-0143",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0144",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0145",
+"layout": "counterfoil",
+"scanned": true
+},
+{
+"id": "test-0146",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0147",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0148",
+"layout": "letterhead",
+"scanned": false
+},
+{
+"id": "test-0149",
+"layout": "counterfoil",
+"scanned": false
+},
+{
+"id": "test-0150",
+"layout": "letterhead",
+"scanned": false
+}
+]
+}
