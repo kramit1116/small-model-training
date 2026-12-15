@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-15",
+  "commit": "23944d2",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "plans": {
+    "train": {
+      "count": 4000,
+      "seed": 1001,
+      "scan_share": 0.4
+    },
+    "dev": {
+      "count": 300,
+      "seed": 2002,
+      "scan_share": 0.4
+    },
+    "test": {
+      "count": 150,
+      "seed": 33,
+      "scan_share": 0.4
+    }
+  },
+  "scans_skipped_no_tesseract": {
+    "train": 0,
+    "dev": 0,
+    "test": 0
+  },
+  "records": {
+    "train": 4000,
+    "dev": 300,
+    "test": 150
+  },
+  "file_sha256": {
+    "train": "fd11ec270ebdbb195faa949fc140ed45fb303aa45fc4837dc6730f380b15137c",
+    "dev": "36b0d8fd2e2495ad045402832fdb94135d77e48984fd6d3f220ed37c826c98e4",
+    "test": "57ce1e34df816c87ca2df6108982f2422df3dae068568eacbb013473c45cc01a",
+    "train_500": "0cdc810b34d6fd0955ceace61ce2face89d97969c47edf3b2e7cfa0978af7925",
+    "train_1000": "950ef975e3b20f74561447f957af88d4e18d28bf5873d39c0d2995eaff1b0942",
+    "train_2000": "7b24323f3ca05436e6334b690081894b1f0fe07e3e701177374041e3b72cc89d",
+    "train_4000": "fd11ec270ebdbb195faa949fc140ed45fb303aa45fc4837dc6730f380b15137c",
+    "test_unseen": "387055cb7126acbebd3b4a3ba4b3b2b1201b90a1ae58bdd8e4dbbb83e2831e2f"
+  },
+  "leakage": {
+    "n": {
+      "train": 4000,
+      "dev": 300,
+      "test": 150
+    },
+    "layouts": {
+      "train": [
+        "ledger",
+        "modern",
+        "typewriter"
+      ],
+      "dev": [
+        "banner"
+      ],
+      "test": [
+        "counterfoil",
+        "letterhead"
+      ]
+    },
+    "exact_duplicates_within_train": 0,
+    "exact_shared_train_dev": 0,
+    "exact_shared_train_test": 0,
+    "near_duplicate_pairs_within_train": 7,
+    "near_duplicate_pairs_train_dev": 0,
+    "near_duplicate_pairs_train_test": 0,
+    "near_duplicate_threshold": 0.8
+  },
+  "entity_overlap_with_train": {
+    "dev": {
+      "records": 300,
+      "all_identities_seen": 275,
+      "share_all_seen": 0.9167,
+      "seen_supplier_name": 300,
+      "seen_supplier_gstin": 290,
+      "seen_buyer_name": 300,
+      "seen_buyer_gstin": 285
+    },
+    "test": {
+      "records": 150,
+      "all_identities_seen": 143,
+      "share_all_seen": 0.9533,
+      "seen_supplier_name": 150,
+      "seen_supplier_gstin": 146,
+      "seen_buyer_name": 150,
+      "seen_buyer_gstin": 147
+    },
+    "test_unseen": {
+      "records": 130,
+      "all_identities_seen": 0,
+      "share_all_seen": 0.0,
+      "seen_supplier_name": 0,
+      "seen_supplier_gstin": 0,
+      "seen_buyer_name": 0,
+      "seen_buyer_gstin": 0
+    }
+  },
+  "test_unseen_records": 130,
+  "test_unseen_skipped_identity_not_in_text": 20,
+  "kernel": {
+    "tesseract": "tesseract 5.3.4",
+    "cpus": 4,
+    "python": "3.13.18"
+  }
+}
