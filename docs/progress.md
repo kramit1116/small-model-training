@@ -147,3 +147,16 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
   three training examples (one per layout, first of each) as chat turns. Kernel `smt-run` with job.json `baseline: true, fewshot: 3`, dev first 100, test 150, batch 4.
   Submitted via control branch claude/job-small-model-training-17. Collect as -18 or higher; save to `results/fewshot3_<date>/`.
 - Still pending after that: constrained-decoding rerun (needs the adapter: retrain, job.json baseline false), train-layout experiment, ablations, DPO, interview notes, CI on claude/ci.
+
+## Few-shot baseline collected (2026-12-15)
+- Kernel smt-run (job branch -17, collected on -18), base model with no adapter, `--fewshot 3`, dev first 100, test 150, one T4
+  (generation 477 s dev, 683 s test). Raw: `results/fewshot3_2026-12-15/`. (The score files are named `sft-r16-n2000-s1-fewshot3-*` only because
+  the config name was reused; `steps.json` and job.json show `baseline: true`, no adapter.)
+- Dev: valid 99%, fully correct 51/100 (41 to 61), mean field accuracy 0.911, line F1 0.927. Test: valid 99.3%, fully correct 19/150
+  (12.7%, 7 to 19), mean field accuracy 0.862, line F1 0.863.
+- Weak fields: tax rate fields 0% (the model answers null), test `round_off` 19.5%, `cgst_amount` 38%, `grand_total` 54.7%, `buyer_gstin` 80%.
+- Reading: on unseen layouts the prompted 0.8B base model beats the SFT adapter (12.7% vs 5.3%), mostly because it follows the schema
+  (valid 99% vs 46.7%). The comparison is only on dev's first 100 and test; no ablation shows yet that more layouts or constrained decoding
+  would reverse this. Reported as is.
+- Next: train-layout experiment (add a fourth layout to training; protocol change goes in design.md), data-size and rank ablations,
+  seeds, DPO, CI on claude/ci, interview notes in the control repo.

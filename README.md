@@ -5,7 +5,7 @@ invoices into a fixed JSON schema, and measures it honestly on layouts it has ne
 by the generator of the sibling project `invoice-audit-agent`.
 
 **Status: work in progress. The first results are bad on unseen layouts and are reported as they are.** Preference tuning,
-prompted baselines other than zero-shot, ablations and the quantized release are not done.
+ablations and the quantized release are not done.
 
 ## Results so far
 
@@ -16,6 +16,8 @@ Data is synthetic, one seed, one training run. Intervals are 95% bootstrap.
 |---|---|---|---|---|---|
 | Base model, zero-shot | dev (layout `banner`) | 300 | 0% | 0 | 0 |
 | Base model, zero-shot | test (2 unseen layouts) | 150 | 0% | 0 | 0 |
+| Base model, few-shot (3 examples + schema in prompt) | dev, first 100 of 300 | 100 | 99% | 51.0% (41 to 61) | 0.927 |
+| Base model, few-shot (3 examples + schema in prompt) | test (2 unseen layouts) | 150 | 99.3% | 12.7% (7 to 19) | 0.863 |
 | SFT, LoRA r16, 2,000 invoices, 2 epochs | dev (layout `banner`, not trained on) | 300 | 100% | 79.7% (75 to 84) | 0.905 |
 | SFT, same adapter | test (2 unseen layouts) | 150 | 46.7% | 5.3% (2 to 9) | 0.593 |
 | SFT, same adapter | test with unseen supplier and buyer identities | 130 | 44.6% | 0.8% (0 to 2) | 0.539 |
@@ -24,7 +26,14 @@ How to read this:
 
 - Zero-shot is 0% because the base model answers in its own schema inside a markdown fence, and in 77 of 300 dev answers it falls into
   a repeated nested `taxes` structure until the token limit. It shows the fine-tuning teaches the format. It does not show what a
-  well-prompted base model can do: a few-shot baseline with the schema in the prompt is still to run.
+  well-prompted base model can do: that is the few-shot rows.
+- Few-shot (`results/fewshot3_2026-12-15/`, no adapter, three training invoices as chat turns, schema in the system prompt) gets valid
+  output 99% and is better than the fine-tuned adapter on the unseen test layouts (12.7% against 5.3% fully correct, and 99% against
+  46.7% valid), while the adapter is better on dev (79.7% against 51.0%; the few-shot dev rows are only the first 100 invoices, so
+  the two dev rows are not on identical invoices). The few-shot model never fills the tax rate fields (`cgst_rate`, `igst_rate`,
+  `line.gst_rate` are 0% on dev: it answers `null`), and on test `round_off` is right in 19.5% and `grand_total` in 54.7%. So on this
+  task, with this small training set, the honest answer so far is that the fine-tuned model does not beat a prompted base model on new
+  layouts. The base model is the same 0.8B model; a large prompted model has not been run.
 - The fine-tuned model reads a layout it was not trained on well (dev), but the test layouts are the real generalisation check and it
   mostly fails there. Reasons found in the saved answers (`docs/progress.md`): on the `letterhead` layout it writes the printed tax
   label ("Integrated Tax") where the schema wants `IGST`, which the agent's parser rejects (67 of 75 invalid); among answers that are
