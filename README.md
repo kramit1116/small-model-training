@@ -1,0 +1,65 @@
+# small-model-training
+
+When does a small fine-tuned model beat a large prompted one? This repo fine-tunes Qwen3.5-0.8B with LoRA to read GST
+invoices into a fixed JSON schema, and measures it honestly on layouts it has never seen. The data is synthetic and generated
+by the generator of the sibling project `invoice-audit-agent`.
+
+**Status: work in progress. The first results are bad on unseen layouts and are reported as they are.** Preference tuning,
+prompted baselines other than zero-shot, ablations and the quantized release are not done.
+
+## Results so far
+
+All numbers come from `results/`, produced by Kaggle T4 kernels (`kaggle/run`) and scored with `python -m smt.score`.
+Data is synthetic, one seed, one training run. Intervals are 95% bootstrap.
+
+| System | Split | Invoices | Valid output | Fully correct | Line F1 |
+|---|---|---|---|---|---|
+| Base model, zero-shot | dev (layout `banner`) | 300 | 0% | 0 | 0 |
+| Base model, zero-shot | test (2 unseen layouts) | 150 | 0% | 0 | 0 |
+| SFT, LoRA r16, 2,000 invoices, 2 epochs | dev (layout `banner`, not trained on) | 300 | 100% | 79.7% (75 to 84) | 0.905 |
+| SFT, same adapter | test (2 unseen layouts) | 150 | 46.7% | 5.3% (2 to 9) | 0.593 |
+| SFT, same adapter | test with unseen supplier and buyer identities | 130 | 44.6% | 0.8% (0 to 2) | 0.539 |
+
+How to read this:
+
+- Zero-shot is 0% because the base model answers in its own schema inside a markdown fence, and in 77 of 300 dev answers it falls into
+  a repeated nested `taxes` structure until the token limit. It shows the fine-tuning teaches the format. It does not show what a
+  well-prompted base model can do: a few-shot baseline with the schema in the prompt is still to run.
+- The fine-tuned model reads a layout it was not trained on well (dev), but the test layouts are the real generalisation check and it
+  mostly fails there. Reasons found in the saved answers (`docs/progress.md`): on the `letterhead` layout it writes the printed tax
+  label ("Integrated Tax") where the schema wants `IGST`, which the agent's parser rejects (67 of 75 invalid); among answers that are
+  valid, the invoice date is wrong in 54 of 70. Only three layouts were in training. Whether constrained decoding or more layouts fix
+  this is untested.
+- The adapter and weights are not in the repo. The numbers can be recomputed from the answers files with `python -m smt.score`.
+
+## What is here
+
+- `src/smt/`: data building (`build_data`, `data`, `leakage`, `unseen`), SFT with TRL and PEFT (`train_sft`), generation (`generate`),
+  scoring (`evaluate`, `score`), configuration (`config`).
+- `vendor/`: the generator and scorer of `invoice-audit-agent`, pinned by hash (`scripts/vendor_invoice_audit.py`, tested).
+- `kaggle/`: kernels for data build, the SFT probe, and the train-and-evaluate run. GPU work runs on Kaggle, not here.
+- `docs/design.md` (question, choices, rejected options, what failed), `docs/budget.md` (measured GPU budget), `docs/models.md`,
+  `docs/progress.md` (dated log with every result and its reading).
+
+## Quickstart
+
+```
+pip install -e '.[dev,data]'      # needs tesseract for the scanned-page path
+make check                        # ruff, mypy, pytest (CPU, a tiny random model stands in for Qwen)
+python -m smt.score --records <test_records.jsonl> --answers results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl \
+    --name sft --out /tmp/score_test.json
+```
+
+The records file is produced by the data kernel (`kaggle/data-build`), which needs Tesseract and the vendored generator.
+Training needs `pip install -e '.[train]'` and a GPU; the settings that produced the table are in
+`results/sft-r16-n2000-s1_2026-12-15/config.yaml` and `versions.json`.
+
+## Limitations
+
+- Synthetic invoices from one generator with a fixed list of suppliers: supplier names and GSTINs repeat across splits (the unseen-identity
+  variant exists to show this).
+- One training run and one seed per row. No ablations yet.
+- Test layouts differ from training layouts by design; the failures there are the main finding so far.
+- No model is released.
+
+MIT licence, Amit Kumar Verma.
