@@ -85,3 +85,9 @@
   linear attention (`in_proj_qkv`, `out_proj`, ...). The default LoRA targets therefore adapt full-attention layers and all MLPs, not the linear-attention
   layers. Record in design.md section 10 once the probe confirms the layer layout; a rank/target ablation can add the linear-attention projections.
 - The kernel was not run locally (needs the model from Hugging Face). Its first real run is the test: submit it, read steps.json.
+
+## Probe run 1 (2026-12-15)
+- Model revision pinned from the run: Qwen/Qwen3.5-0.8B @ 2fc06364715b967f1860aea9cf38778875588b17. Data hashes in the kernel matched data_report.json.
+- Kaggle env: torch 2.11.0+cu130, transformers 5.20.2, peft 0.21.2, trl 1.20.0, datasets 4.8.5, accelerate 1.15.0.
+- Failure: PEFT 0.21.2 raised ImportError on Kaggle's torchao 0.10.0 (needs >0.16). Kernel now uninstalls torchao; resubmitted (job branch claude/job-small-model-training-6).
+- Next: collect, read steps.json, probe_speed.json, dev_probe_score.json; fix loading and LoRA targets; plan the GPU budget; real SFT.
