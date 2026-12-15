@@ -121,3 +121,19 @@
   only on extraction. This says the fine-tuning is what teaches the schema; it does NOT say what a well-prompted base model could do. A
   few-shot baseline with an explicit schema in the prompt is still pending and is the fair comparison.
 - Next: few-shot baseline (3 training-layout examples, schema in the prompt), then the test-failure investigation and ablations from docs/budget.md.
+
+## Why the SFT model fails on test (analysis of the saved answers, no new run, 2026-12-15)
+From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.json` (150 invoices, two layouts unseen in training):
+- 80 of 150 answers are scored invalid, but 80 of 80 parse as JSON. 59 of them have a line without `quantity` (the layouts print quantity
+  differently from the three training layouts, and the model leaves the key out); the other 21 are invalid for a reason not yet traced.
+  On dev, all 300 answers parse and have `quantity`. So the 47% "valid output" is mostly a schema omission, not broken JSON. A JSON-schema
+  grammar (design 3.2, "constrained" decoding) would force the key; it has not been run, so no number is claimed for it.
+- Among the 70 valid test answers, fields that are wrong: invoice_date 54, buyer_gstin 17, line.gst_rate 10, buyer_name 6, line.unit 5,
+  grand_total 5; only 8 are fully correct. invoice_date is wrong in 54 of 70: the model copies the printed form ("10.10.2025") where the
+  target uses the canonical form of the training layouts. This is the surface-form copying noted before.
+- Reading: generalisation across layouts is limited by having only 3 training layouts, and the invalid and date failures are format
+  problems, which more layout variety or constrained decoding may fix. Neither is tested yet.
+- Next experiments, in order of cost: (1) score the test answers with the schema relaxed for `quantity` only to see how much of the gap is
+  that one key (CPU, no GPU); (2) a constrained-decoding rerun of test with the existing adapter (about 11 min of generation); (3) a
+  training run with a fourth layout (the dev layout `banner` moved into training, dev replaced by a held-out slice of test-like layouts, which
+  changes the protocol and must be written in design.md); (4) the few-shot baseline with the schema in the prompt.
