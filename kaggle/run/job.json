@@ -2,5 +2,8 @@
   "config": "configs/sft-r16-n2000-s1.yaml",
   "splits": ["dev", "test"],
   "limit": null,
-  "baseline": true
+  "limits": {"dev": 100},
+  "baseline": true,
+  "fewshot": 3,
+  "batch": 4
 }

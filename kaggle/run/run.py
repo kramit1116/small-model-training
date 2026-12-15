@@ -83,18 +83,26 @@ if not BASELINE:
         shutil.copy(rd / f, OUT / f)
     logs = json.loads(sorted(rd.glob("checkpoint-*/trainer_state.json"))[-1].read_text())["log_history"]
     (OUT / "train_speed.json").write_text(json.dumps([h for h in logs if "train_runtime" in h][-1:], indent=2))
+FEWSHOT = int(
+    JOB.get("fewshot") or 0
+)  # examples from train.jsonl in the prompt, with the schema; only for the base model
+fewshot_args = ["--fewshot", str(FEWSHOT), "--train", str(data / "train.jsonl")] if FEWSHOT else []
+if JOB.get("batch"):
+    fewshot_args += ["--batch", str(JOB["batch"])]
+tag = f"-fewshot{FEWSHOT}" if FEWSHOT else "-zeroshot"
 for split in JOB["splits"]:
     rows = [json.loads(x) for x in (data / f"{split}.jsonl").read_text().splitlines()]
-    if JOB.get("limit"):
-        rows = rows[: int(JOB["limit"])]
+    cap = (JOB.get("limits") or {}).get(split) or JOB.get("limit")
+    if cap:
+        rows = rows[: int(cap)]
     records = WORK / f"{split}_records.jsonl"
     records.write_text("".join(json.dumps(r) + "\n" for r in rows))
     answers = OUT / f"answers_{split}.jsonl"
     stats = sh(f"generate-{split}", py, "-m", "smt.generate", "--records", str(records), "--base", cfg["base_model"],
                "--revision", cfg["base_revision"], *([] if BASELINE else ["--adapter", str(rd / "adapter")]),
-               "--out", str(answers), cwd=repo, check=False)  # fmt: skip
+               "--out", str(answers), *fewshot_args, cwd=repo, check=False)  # fmt: skip
     (OUT / f"generate_stats_{split}.json").write_text(stats)
     sh(f"score-{split}", py, "-m", "smt.score", "--records", str(records), "--answers", str(answers),
-       "--name", f"{cfg['name']}{'-zeroshot' if BASELINE else ''}-{split}", "--out", str(OUT / f"score_{split}.json"),
+       "--name", f"{cfg['name']}{tag if BASELINE else ''}-{split}", "--out", str(OUT / f"score_{split}.json"),
        cwd=repo, check=False)  # fmt: skip
 print("done")
