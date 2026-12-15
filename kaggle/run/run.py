@@ -1,4 +1,4 @@
-"""Kaggle kernel: one full SFT run and its evaluation, driven by `job.json` next to this file.
+"""Kaggle kernel: one full SFT run and its evaluation, driven by `kaggle/run/job.json` of the cloned repo.
 
     {"config": "configs/<name>.yaml", "splits": ["dev", "test", "test_unseen"], "limit": null}
 
@@ -22,7 +22,7 @@ from pathlib import Path
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")  # TRL's SFTTrainer refuses nn.DataParallel
 INPUT = Path(os.environ.get("SMT_INPUT", "/kaggle/input"))
 WORK = Path(os.environ.get("SMT_WORK", "/kaggle/working"))
-JOB = json.loads(Path(os.environ.get("SMT_JOB", Path(__file__).with_name("job.json"))).read_text())
+JOB: dict = {}  # read from the cloned repo (kaggle/run/job.json): Kaggle uploads only run.py, not the file next to it
 OUT = WORK / "out"
 OUT.mkdir(parents=True, exist_ok=True)
 steps: dict[str, dict] = {}
@@ -45,6 +45,8 @@ repo = WORK / "repo"
 shutil.rmtree(repo, ignore_errors=True)
 sh("clone", "git", "clone", "-q", bundle, str(repo))
 py = sys.executable
+_job = os.environ.get("SMT_JOB") or str(repo / "kaggle" / "run" / "job.json")
+JOB.update(json.loads(Path(_job).read_text()))
 sh("install", py, "-m", "pip", "install", "-q", "-e", ".[data,train]", cwd=repo)
 sh(
     "drop-torchao", py, "-m", "pip", "uninstall", "-y", "torchao"
