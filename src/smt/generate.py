@@ -19,6 +19,39 @@ from smt.train_sft import load_records, tiny_model_and_tokenizer
 from smt.vendor import ensure
 
 
+def fewshot_system(system: str, schema: dict[str, Any]) -> str:
+    """The reader's rules plus the target schema in words, which the zero-shot baseline lacked."""
+    return (
+        f"{system}\n\nAnswer with one JSON object only, no markdown fence, no explanation. It must have exactly these "
+        "keys (taxes is a list; each tax has kind, rate and amount; kind is exactly CGST, SGST or IGST, whatever label "
+        "the page prints; each line has only the line keys shown):\n"
+        f"{json.dumps(schema, separators=(',', ':'))}"
+    )
+
+
+def pick_examples(train: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
+    """`k` training records, one layout after another (sorted by name), first records of the file. Deterministic."""
+    by_layout: dict[str, list[dict[str, Any]]] = {}
+    for r in train:
+        by_layout.setdefault(r["layout"], []).append(r)
+    layouts = sorted(by_layout)
+    picked: list[dict[str, Any]] = []
+    depth = 0
+    while layouts and len(picked) < k and depth < max(len(v) for v in by_layout.values()):
+        for name in layouts:
+            if depth < len(by_layout[name]) and len(picked) < k:
+                picked.append(by_layout[name][depth])
+        depth += 1
+    return picked
+
+
+def build_messages(system: str, prompt: str, examples: list[dict[str, Any]] | None = None) -> list[dict[str, str]]:
+    msgs = [{"role": "system", "content": system}]
+    for ex in examples or []:
+        msgs += [{"role": "user", "content": ex["prompt"]}, {"role": "assistant", "content": ex["answer"]}]
+    return msgs + [{"role": "user", "content": prompt}]
+
+
 def answer_batch(model: Any, tok: Any, prompts: list[list[dict[str, str]]], max_new: int) -> tuple[list[str], int]:
     """Greedy decode a batch (left padded). Returns the answers and the number of generated tokens."""
     import torch
@@ -37,13 +70,21 @@ def answer_batch(model: Any, tok: Any, prompts: list[list[dict[str, str]]], max_
 def run(
     records: Path, out: Path, base: str, revision: str | None, adapter: Path | None,
     batch: int = 8, max_new: int = 700, tiny: bool = False, limit: int | None = None,
+    fewshot: int = 0, train: Path | None = None,
 ) -> dict[str, Any]:  # fmt: skip
     import torch
 
     ensure()
+    from invoice_audit.extraction.model_reader import SCHEMA
+
     from smt.data import SYSTEM
 
     rows = load_records(records, limit)
+    system, examples = SYSTEM, None
+    if fewshot:
+        if train is None:
+            raise SystemExit("--fewshot needs --train")
+        system, examples = fewshot_system(SYSTEM, SCHEMA), pick_examples(load_records(train, None), fewshot)
     if tiny:
         model, tok = tiny_model_and_tokenizer(rows, SYSTEM, 1)
     else:
@@ -65,7 +106,7 @@ def run(
     t0, tokens = time.time(), 0
     for s in range(0, len(order), batch):
         part = [rows[i] for i in order[s : s + batch]]
-        prompts = [[{"role": "system", "content": SYSTEM}, {"role": "user", "content": r["prompt"]}] for r in part]
+        prompts = [build_messages(system, r["prompt"], examples) for r in part]
         got, n = answer_batch(model, tok, prompts, max_new)
         tokens += n
         answers.update({r["id"]: a for r, a in zip(part, got, strict=True)})
@@ -85,9 +126,13 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--max-new", type=int, default=700)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--fewshot", type=int, default=0, help="number of training examples shown in the prompt")
+    ap.add_argument("--train", type=Path, default=None, help="train.jsonl the examples come from")
     ap.add_argument("--tiny", action="store_true")
     a = ap.parse_args()
-    stats = run(a.records, a.out, a.base, a.revision, a.adapter, a.batch, a.max_new, a.tiny, a.limit)
+    stats = run(
+        a.records, a.out, a.base, a.revision, a.adapter, a.batch, a.max_new, a.tiny, a.limit, a.fewshot, a.train
+    )
     print(json.dumps(stats))
 
 
