@@ -99,3 +99,15 @@
 - Qwen3.5 loads and trains; the LoRA targets as configured (q/k/v/o, gate/up/down) were accepted by PEFT. Not yet checked: which of the 24 layers actually matched
   (the hybrid linear-attention layers have other projection names), so `docs/design.md` section 10 still has that question open.
 - GPU plan in `docs/budget.md`. Next: run `kaggle/run` (config `configs/sft-r16-n2000-s1.yaml`, dev + test + unseen), then M4 prompted baselines.
+
+## First full SFT run collected (2026-12-15)
+- Kernel smt-run, config `sft-r16-n2000-s1` (LoRA r16, 2000 training invoices, seed 1), one T4: training 4743 s, generation 890 s dev / 441 s test / 416 s unseen.
+  Data hashes matched. Raw files: `results/sft-r16-n2000-s1_2026-12-15/` (scores, answers, loss curve, config, versions).
+- Dev (300 invoices, held-out training layout): valid output 100%, fully correct 239/300 = 79.7%, line F1 0.905.
+- Test (150 invoices, two layouts never seen in training): valid output 46.7%, fully correct 8/150 = 5.3% (CI 2-9%), line recall 0.44.
+- Test with unseen identities (130): valid 44.6%, fully correct 1/130.
+- Reading: the model does not generalise to unseen layouts. On a failing test invoice it copies page surface forms ("M/s ...", "10.10.2025",
+  "29 Karnataka") instead of the canonical form, and it drops lines and the tax fields. This is a real, bad result and goes into the README as is;
+  it is not a bug in scoring (dev scores with the same code). Possible causes to test in ablations: only 3 training layouts, too many epochs on a
+  tiny loss (loss 0.004), LoRA targets not reaching the linear-attention layers.
+- Still pending: M4 prompted baselines (zero-shot/few-shot) and ablations per `docs/budget.md`; README numbers.
