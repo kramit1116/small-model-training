@@ -15,6 +15,8 @@ import sys
 import time
 from pathlib import Path
 
+# Two T4s are visible; TRL's SFTTrainer refuses nn.DataParallel, so train on one (see docs/progress.md).
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
 INPUT = Path(os.environ.get("SMT_INPUT", "/kaggle/input"))
 WORK = Path(os.environ.get("SMT_WORK", "/kaggle/working"))
 STEPS = int(os.environ.get("SMT_STEPS", "40"))
