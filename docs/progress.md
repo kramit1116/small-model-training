@@ -77,3 +77,11 @@
 1. Kaggle SFT kernel (`kaggle/sft`): load Qwen3.5-0.8B, record `model_revision`, run a 50-step probe to measure tokens/s and fit the GPU budget,
    then the real run on 3 layouts; evaluate on dev with `smt.evaluate`. Needs generation code (greedy decode + scoring) in `smt.evaluate` for HF models.
 2. Check whether Qwen3.5 loads in transformers 5.27 (architecture name) with a config-only test.
+
+## M3 part 2
+- `smt.generate` (greedy HF generation with adapter, tested on the tiny CPU model), `kaggle/sft` probe kernel and `configs/kaggle-probe.yaml`.
+  The kernel takes data from the output of kernel `smt-data-build` (kernel_sources) and checks its hashes against `results/data_report.json`.
+- Finding (config-only check, transformers 5.27): Qwen3.5 is a hybrid; only 1 of every 4 layers has q/k/v/o projections, the others use
+  linear attention (`in_proj_qkv`, `out_proj`, ...). The default LoRA targets therefore adapt full-attention layers and all MLPs, not the linear-attention
+  layers. Record in design.md section 10 once the probe confirms the layer layout; a rank/target ablation can add the linear-attention projections.
+- The kernel was not run locally (needs the model from Hugging Face). Its first real run is the test: submit it, read steps.json.
