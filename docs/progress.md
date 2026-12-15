@@ -141,3 +141,9 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
   that one key (CPU, no GPU); (2) a constrained-decoding rerun of test with the existing adapter (about 11 min of generation); (3) a
   training run with a fourth layout (the dev layout `banner` moved into training, dev replaced by a held-out slice of test-like layouts, which
   changes the protocol and must be written in design.md); (4) the few-shot baseline with the schema in the prompt.
+
+## Few-shot baseline submitted (2026-12-15)
+- `smt.generate --fewshot 3 --train train.jsonl`: system prompt = the reader's rules + the JSON schema + "kind is exactly CGST, SGST or IGST";
+  three training examples (one per layout, first of each) as chat turns. Kernel `smt-run` with job.json `baseline: true, fewshot: 3`, dev first 100, test 150, batch 4.
+  Submitted via control branch claude/job-small-model-training-17. Collect as -18 or higher; save to `results/fewshot3_<date>/`.
+- Still pending after that: constrained-decoding rerun (needs the adapter: retrain, job.json baseline false), train-layout experiment, ablations, DPO, interview notes, CI on claude/ci.
