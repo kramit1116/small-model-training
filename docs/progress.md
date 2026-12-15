@@ -124,10 +124,14 @@
 
 ## Why the SFT model fails on test (analysis of the saved answers, no new run, 2026-12-15)
 From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.json` (150 invoices, two layouts unseen in training):
-- 80 of 150 answers are scored invalid, but 80 of 80 parse as JSON. 59 of them have a line without `quantity` (the layouts print quantity
-  differently from the three training layouts, and the model leaves the key out); the other 21 are invalid for a reason not yet traced.
-  On dev, all 300 answers parse and have `quantity`. So the 47% "valid output" is mostly a schema omission, not broken JSON. A JSON-schema
-  grammar (design 3.2, "constrained" decoding) would force the key; it has not been run, so no number is claimed for it.
+- 80 of 150 answers are scored invalid, but all 80 parse as JSON. (A first guess, that they lacked `quantity`, was tested and is wrong: filling
+  `quantity` from the truth leaves validity at 46.7%.) The real cause, found by running the agent's `_parse` on each answer: the target writes
+  the tax `kind` as IGST/CGST/SGST, and `_parse` turns the kind into a field name (`<kind>_rate`), so any other label is rejected.
+  The model wrote the printed label instead: among the 80 invalid answers, kinds are 'Integrated Tax' 55, 'IGST' (but with another
+  extra key) 12, 'Central Tax' 6, 'State Tax' 6, 'Integrated Tax 18%' 6; 12 also add a line key `gstin`, 1 `stock_number`, 1 `stock_quantity`.
+  By layout: letterhead 67 of 75 invalid, counterfoil 13 of 75. So the layout `letterhead` prints 'Integrated Tax' and the model
+  never learned to map it to IGST. This is a label-normalisation failure on an unseen layout. A JSON-schema grammar with an enum for `kind` and
+  a closed set of line keys would remove the invalid outputs (not run, no number claimed).
 - Among the 70 valid test answers, fields that are wrong: invoice_date 54, buyer_gstin 17, line.gst_rate 10, buyer_name 6, line.unit 5,
   grand_total 5; only 8 are fully correct. invoice_date is wrong in 54 of 70: the model copies the printed form ("10.10.2025") where the
   target uses the canonical form of the training layouts. This is the surface-form copying noted before.
