@@ -1,0 +1,30 @@
+{
+  "clone": {
+    "exit": 0,
+    "seconds": 0.5
+  },
+  "install": {
+    "exit": 0,
+    "seconds": 13.1
+  },
+  "drop-torchao": {
+    "exit": 0,
+    "seconds": 1.2
+  },
+  "versions": {
+    "exit": 0,
+    "seconds": 0.9
+  },
+  "probe": {
+    "exit": 0,
+    "seconds": 832.4
+  },
+  "generate": {
+    "exit": 0,
+    "seconds": 304.2
+  },
+  "score": {
+    "exit": 0,
+    "seconds": 0.7
+  }
+}

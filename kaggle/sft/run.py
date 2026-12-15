@@ -44,7 +44,7 @@ shutil.rmtree(repo, ignore_errors=True)
 sh("clone", "git", "clone", "-q", bundle, str(repo))
 py = sys.executable
 sh("install", py, "-m", "pip", "install", "-q", "-e", ".[data,train]", cwd=repo)
-# Kaggle ships torchao 0.10, which PEFT 0.21 refuses to import past ("only versions above 0.16.0"); LoRA does not need it.
+# Kaggle ships torchao 0.10; PEFT 0.21 refuses it (needs above 0.16) and LoRA does not need it.
 sh("drop-torchao", py, "-m", "pip", "uninstall", "-y", "torchao")
 versions = sh("versions", py, "-m", "pip", "list", "--format=json", cwd=repo)
 wanted = ("torch", "transformers", "peft", "trl", "datasets", "accelerate")

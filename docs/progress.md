@@ -91,3 +91,11 @@
 - Kaggle env: torch 2.11.0+cu130, transformers 5.20.2, peft 0.21.2, trl 1.20.0, datasets 4.8.5, accelerate 1.15.0.
 - Failure: PEFT 0.21.2 raised ImportError on Kaggle's torchao 0.10.0 (needs >0.16). Kernel now uninstalls torchao; resubmitted (job branch claude/job-small-model-training-6).
 - Next: collect, read steps.json, probe_speed.json, dev_probe_score.json; fix loading and LoRA targets; plan the GPU budget; real SFT.
+
+## Probe collected (2026-12-15)
+- The probe ran: 40 steps, loss 0.38 at step 5 to 0.0095 at step 40, 0.86 samples/s on one T4. Dev slice of 100 (banner layout, unseen at train time): valid output 67%,
+  fully correct 59% (CI 50-69%), mean field accuracy 0.63; line precision 0.93 but recall 0.64 (lines the page does not contain, or lines the model skipped). Raw files in
+  `results/probe_2026-12-15/`. 500 samples for one epoch is a small run: no conclusion about the method yet.
+- Qwen3.5 loads and trains; the LoRA targets as configured (q/k/v/o, gate/up/down) were accepted by PEFT. Not yet checked: which of the 24 layers actually matched
+  (the hybrid linear-attention layers have other projection names), so `docs/design.md` section 10 still has that question open.
+- GPU plan in `docs/budget.md`. Next: run `kaggle/run` (config `configs/sft-r16-n2000-s1.yaml`, dev + test + unseen), then M4 prompted baselines.

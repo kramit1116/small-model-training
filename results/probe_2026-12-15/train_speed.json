@@ -1,0 +1,8 @@
+{
+  "train_runtime_s": 744.6,
+  "train_samples_per_second": 0.86,
+  "train_steps_per_second": 0.054,
+  "train_loss": 0.06841,
+  "epoch": 1.256,
+  "source": "smt-sft-probe kernel log (probe_speed.json was empty: the final log entry holds the summary)"
+}

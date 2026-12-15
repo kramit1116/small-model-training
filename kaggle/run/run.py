@@ -1,0 +1,96 @@
+"""Kaggle kernel: one full SFT run and its evaluation, driven by `job.json` next to this file.
+
+    {"config": "configs/<name>.yaml", "splits": ["dev", "test", "test_unseen"], "limit": null}
+
+Rebuilds nothing: the data comes from the output of the smt-data-build kernel and its hashes must equal
+results/data_report.json. Trains the config (LoRA SFT on one T4), then for every split generates greedy answers and
+scores them with the agent's own scoring path. Small files only go to /kaggle/working/out (answers, scores, loss
+curve, speeds); the adapter stays on Kaggle (a job returns at most 3 MB per file).
+Environment overrides for tests: SMT_INPUT, SMT_WORK, SMT_JOB.
+"""
+
+import glob
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")  # TRL's SFTTrainer refuses nn.DataParallel
+INPUT = Path(os.environ.get("SMT_INPUT", "/kaggle/input"))
+WORK = Path(os.environ.get("SMT_WORK", "/kaggle/working"))
+JOB = json.loads(Path(os.environ.get("SMT_JOB", Path(__file__).with_name("job.json"))).read_text())
+OUT = WORK / "out"
+OUT.mkdir(parents=True, exist_ok=True)
+steps: dict[str, dict] = {}
+
+
+def sh(name: str, *cmd: str, cwd: Path | None = None, check: bool = True) -> str:
+    print("+", " ".join(cmd), flush=True)
+    t0 = time.time()
+    done = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
+    print(done.stdout[-3000:], done.stderr[-3000:], flush=True)
+    steps[name] = {"exit": done.returncode, "seconds": round(time.time() - t0, 1)}
+    (OUT / "steps.json").write_text(json.dumps(steps, indent=2))
+    if check and done.returncode:
+        raise SystemExit(f"failed: {name}")
+    return done.stdout
+
+
+bundle = next(iter(glob.glob(str(INPUT / "**" / "repo.bundle"), recursive=True)))
+repo = WORK / "repo"
+shutil.rmtree(repo, ignore_errors=True)
+sh("clone", "git", "clone", "-q", bundle, str(repo))
+py = sys.executable
+sh("install", py, "-m", "pip", "install", "-q", "-e", ".[data,train]", cwd=repo)
+sh(
+    "drop-torchao", py, "-m", "pip", "uninstall", "-y", "torchao"
+)  # PEFT refuses Kaggle's old torchao; LoRA does not need it
+versions = sh("versions", py, "-m", "pip", "list", "--format=json", cwd=repo)
+wanted = ("torch", "transformers", "peft", "trl", "datasets", "accelerate")
+(OUT / "versions.json").write_text(
+    json.dumps({p["name"]: p["version"] for p in json.loads(versions) if p["name"].lower() in wanted}, indent=2)
+)
+src = next(iter(glob.glob(str(INPUT / "**" / "train.jsonl"), recursive=True))).rsplit("/", 1)[0]
+data = Path(src)
+expected = json.loads((repo / "results" / "data_report.json").read_text())["file_sha256"]
+got = {
+    n: hashlib.sha256((data / f"{n}.jsonl").read_bytes()).hexdigest() for n in ("train", "dev", "test", "test_unseen")
+}
+equal = all(expected[n] == got[n] for n in got)
+(OUT / "data_hash_check.json").write_text(
+    json.dumps({"expected": {n: expected[n] for n in got}, "got": got, "equal": equal})
+)
+if not equal:
+    raise SystemExit("the data differs from results/data_report.json")
+
+import yaml  # noqa: E402
+
+cfg = yaml.safe_load((repo / JOB["config"]).read_text())
+cfg["output_dir"] = str(WORK / "runs")
+cfg_path = WORK / "cfg.yaml"
+cfg_path.write_text(yaml.safe_dump(cfg))
+sh("train", py, "-m", "smt.train_sft", "--config", str(cfg_path), "--data", str(data), cwd=repo)
+rd = WORK / "runs" / cfg["name"]
+for f in ("length_report.json", "loss_curve.json", "manifest.json", "config.yaml"):
+    shutil.copy(rd / f, OUT / f)
+logs = json.loads(sorted(rd.glob("checkpoint-*/trainer_state.json"))[-1].read_text())["log_history"]
+(OUT / "train_speed.json").write_text(json.dumps([h for h in logs if "train_runtime" in h][-1:], indent=2))
+for split in JOB["splits"]:
+    rows = [json.loads(x) for x in (data / f"{split}.jsonl").read_text().splitlines()]
+    if JOB.get("limit"):
+        rows = rows[: int(JOB["limit"])]
+    records = WORK / f"{split}_records.jsonl"
+    records.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    answers = OUT / f"answers_{split}.jsonl"
+    stats = sh(f"generate-{split}", py, "-m", "smt.generate", "--records", str(records), "--base", cfg["base_model"],
+               "--revision", cfg["base_revision"], "--adapter", str(rd / "adapter"), "--out", str(answers),
+               cwd=repo, check=False)  # fmt: skip
+    (OUT / f"generate_stats_{split}.json").write_text(stats)
+    sh(f"score-{split}", py, "-m", "smt.score", "--records", str(records), "--answers", str(answers),
+       "--name", f"{cfg['name']}-{split}", "--out", str(OUT / f"score_{split}.json"),
+       cwd=repo, check=False)  # fmt: skip
+print("done")

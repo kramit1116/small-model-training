@@ -1,9 +1,28 @@
-# Example run. The base model and revision are checked on the official model page in M1 and recorded in docs/models.md;
-# the revision below is a placeholder that fails the pinning rule only if it is not a hash-like string.
+# First real SFT run. Base model and revision come from the probe run (docs/models.md, results in docs/progress.md).
+# Throughput measured by the probe: 0.86 samples per second on one T4 at about 1,000 tokens each, so 2,000 samples for
+# 2 epochs is about 78 minutes of training (docs/budget.md).
 name: sft-r16-n2000-s1
 kind: sft
-base_model: Qwen/Qwen2.5-0.5B-Instruct
-base_revision: 0000000placeholder
-data: {train_size: 2000, seed: 1}
-lora: {rank: 16}
-sft: {seed: 1, epochs: 2}
+base_model: Qwen/Qwen3.5-0.8B
+base_revision: 2fc06364715b967f1860aea9cf38778875588b17
+data:
+  seed: 1
+  train_size: 2000
+  train_layouts: [ledger, modern, typewriter]
+  dev_layout: banner
+  dev_size: 300
+  version: v1
+lora:
+  rank: 16
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+sft:
+  seed: 1
+  epochs: 2
+  learning_rate: 0.0002
+  per_device_batch: 2
+  grad_accum: 8
+  max_seq_len: 4096
+  warmup_ratio: 0.05
+  fp16: true
+  save_every_steps: 50
