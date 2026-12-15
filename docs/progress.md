@@ -63,3 +63,17 @@
 ## Known problems
 - invoice-audit-agent was at `ready` when vendored (`b2917ab`); if it changes its generator or scoring later, re-run the vendor script,
   commit the new hashes and say why in docs/design.md.
+
+## Done since (M3 part 1, 2026-12-15)
+- Kaggle data build collected: `results/data_report.json` (4,000 train, 300 dev, 150 test, 130 unseen-identity; Tesseract 5.3.4, 0 scans skipped).
+  Leakage: 0 exact duplicates anywhere, 7 near-duplicate pairs inside train, 0 between train and dev/test. Entity overlap: test supplier
+  name seen 150/150, supplier GSTIN 146/150, buyer GSTIN 147/150; the unseen variant has 0 seen identities. So the seen/unseen split matters.
+- `src/smt/train_sft.py` (TRL 1.20, PEFT 0.22, transformers 5.27, torch 2.15 installed from PyPI in the session venv): prompt/completion format,
+  `completion_only_loss`, length report (share cut), `--tiny` random Qwen2 + tokenizer trained on the data for CPU tests.
+  `tests/test_train_sft.py`: resume from the older checkpoint gives the same adapter weights as the uninterrupted run.
+- Pin versions in `pyproject.toml` train extras and `docs/models.md` when the Kaggle SFT kernel is written.
+
+## Next
+1. Kaggle SFT kernel (`kaggle/sft`): load Qwen3.5-0.8B, record `model_revision`, run a 50-step probe to measure tokens/s and fit the GPU budget,
+   then the real run on 3 layouts; evaluate on dev with `smt.evaluate`. Needs generation code (greedy decode + scoring) in `smt.evaluate` for HF models.
+2. Check whether Qwen3.5 loads in transformers 5.27 (architecture name) with a config-only test.
