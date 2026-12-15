@@ -75,6 +75,8 @@ import yaml  # noqa: E402
 # job.json: "config" for one run, or "configs" for several in one kernel session (an ablation sweep). With several, each
 # run writes to out/<config name>/, and a failed run is recorded in steps.json while the next one still goes ahead.
 CONFIGS = JOB.get("configs") or [JOB["config"]]
+
+
 def run_one(config_file: str) -> None:
     cfg = yaml.safe_load((repo / config_file).read_text())
     cfg["output_dir"] = str(WORK / "runs")
@@ -107,9 +109,12 @@ def run_one(config_file: str) -> None:
         records = WORK / f"{split}_records.jsonl"
         records.write_text("".join(json.dumps(r) + "\n" for r in rows))
         answers = out / f"answers_{split}.jsonl"
-        stats = sh(f"generate-{split}", py, "-m", "smt.generate", "--records", str(records), "--base", cfg["base_model"],
-                   "--revision", cfg["base_revision"], *([] if BASELINE else ["--adapter", str(rd / "adapter")]),
-                   "--out", str(answers), *fewshot_args, cwd=repo, check=False)  # fmt: skip
+        adapter_args = [] if BASELINE else ["--adapter", str(rd / "adapter")]
+        stats = sh(
+            f"generate-{split}", py, "-m", "smt.generate", "--records", str(records), "--base", cfg["base_model"],
+            "--revision", cfg["base_revision"], *adapter_args, "--out", str(answers), *fewshot_args,
+            cwd=repo, check=False,
+        )  # fmt: skip
         (out / f"generate_stats_{split}.json").write_text(stats)
         sh(f"score-{split}", py, "-m", "smt.score", "--records", str(records), "--answers", str(answers),
            "--name", f"{cfg['name']}{tag if BASELINE else ''}-{split}", "--out", str(out / f"score_{split}.json"),

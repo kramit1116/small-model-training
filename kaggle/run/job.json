@@ -1,9 +1,6 @@
 {
-  "config": "configs/sft-r16-n2000-s1.yaml",
+  "configs": ["configs/sft-r8-n2000-s1.yaml", "configs/sft-r32-n2000-s1.yaml"],
   "splits": ["dev", "test"],
   "limit": null,
-  "limits": {"dev": 100},
-  "baseline": true,
-  "fewshot": 3,
-  "batch": 4
+  "batch": 8
 }

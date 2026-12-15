@@ -160,3 +160,9 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
   would reverse this. Reported as is.
 - Next: train-layout experiment (add a fourth layout to training; protocol change goes in design.md), data-size and rank ablations,
   seeds, DPO, CI on claude/ci, interview notes in the control repo.
+
+## Rank ablation submitted (2026-12-15)
+- `kaggle/run/run.py` now takes `"configs": [...]` in job.json: several runs in one kernel session, each in `out/<name>/`, steps keyed
+  `<name>:<step>`. Job: LoRA rank 8 and rank 32 at 2,000 invoices, 2 epochs, seed 1 (same data, same schedule as the main r16 run),
+  dev 300 + test 150, batch 8. Expected about 3.3 h on one T4 (docs/budget.md). Rank 16 is the existing main run.
+- After this: data-size runs (n500, n1000 configs exist), then seeds 2 and 3 of the main config, then DPO.
