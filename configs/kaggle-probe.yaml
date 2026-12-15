@@ -1,0 +1,9 @@
+# First Kaggle run: measures tokens per second and checks the model loads, trains and generates.
+# `base_revision` is a placeholder: kaggle/sft/run.py resolves the real commit hash and writes it into its copy of this file.
+name: sft-probe-r16-n500
+kind: sft
+base_model: Qwen/Qwen3.5-0.8B
+base_revision: resolve-in-kernel
+data: {train_size: 500, seed: 1}
+lora: {rank: 16}
+sft: {seed: 1, epochs: 1, per_device_batch: 2, grad_accum: 8, max_seq_len: 4096, save_every_steps: 20, fp16: true, learning_rate: 0.0002}
