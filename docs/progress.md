@@ -111,3 +111,13 @@
   it is not a bug in scoring (dev scores with the same code). Possible causes to test in ablations: only 3 training layouts, too many epochs on a
   tiny loss (loss 0.004), LoRA targets not reaching the linear-attention layers.
 - Still pending: M4 prompted baselines (zero-shot/few-shot) and ablations per `docs/budget.md`; README numbers.
+
+## Zero-shot baseline collected (2026-12-15)
+- Kernel smt-run, base Qwen3.5-0.8B, no adapter, no training, dev 300 + test 150, one T4 (generation 1,327 s dev, 670 s test).
+  Raw: `results/zeroshot_2026-12-15/`.
+- Result: valid output 0/300 dev and 0/150 test, fully correct 0, so the baseline is 0% on every metric. Reading: all 300 dev answers start
+  with a markdown code fence and use the model's own field names (`supplier`, `buyer`, `lines[].taxes`), not the target schema, and 77 of 300
+  contain a repeated nested `taxes` structure that runs to the token limit (about 500 generated tokens each). So zero-shot fails on format, not
+  only on extraction. This says the fine-tuning is what teaches the schema; it does NOT say what a well-prompted base model could do. A
+  few-shot baseline with an explicit schema in the prompt is still pending and is the fair comparison.
+- Next: few-shot baseline (3 training-layout examples, schema in the prompt), then the test-failure investigation and ablations from docs/budget.md.
