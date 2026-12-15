@@ -75,12 +75,14 @@ cfg = yaml.safe_load((repo / JOB["config"]).read_text())
 cfg["output_dir"] = str(WORK / "runs")
 cfg_path = WORK / "cfg.yaml"
 cfg_path.write_text(yaml.safe_dump(cfg))
-sh("train", py, "-m", "smt.train_sft", "--config", str(cfg_path), "--data", str(data), cwd=repo)
+BASELINE = bool(JOB.get("baseline"))  # zero-shot: the base model with the same prompt, no training, no adapter
 rd = WORK / "runs" / cfg["name"]
-for f in ("length_report.json", "loss_curve.json", "manifest.json", "config.yaml"):
-    shutil.copy(rd / f, OUT / f)
-logs = json.loads(sorted(rd.glob("checkpoint-*/trainer_state.json"))[-1].read_text())["log_history"]
-(OUT / "train_speed.json").write_text(json.dumps([h for h in logs if "train_runtime" in h][-1:], indent=2))
+if not BASELINE:
+    sh("train", py, "-m", "smt.train_sft", "--config", str(cfg_path), "--data", str(data), cwd=repo)
+    for f in ("length_report.json", "loss_curve.json", "manifest.json", "config.yaml"):
+        shutil.copy(rd / f, OUT / f)
+    logs = json.loads(sorted(rd.glob("checkpoint-*/trainer_state.json"))[-1].read_text())["log_history"]
+    (OUT / "train_speed.json").write_text(json.dumps([h for h in logs if "train_runtime" in h][-1:], indent=2))
 for split in JOB["splits"]:
     rows = [json.loads(x) for x in (data / f"{split}.jsonl").read_text().splitlines()]
     if JOB.get("limit"):
@@ -89,10 +91,10 @@ for split in JOB["splits"]:
     records.write_text("".join(json.dumps(r) + "\n" for r in rows))
     answers = OUT / f"answers_{split}.jsonl"
     stats = sh(f"generate-{split}", py, "-m", "smt.generate", "--records", str(records), "--base", cfg["base_model"],
-               "--revision", cfg["base_revision"], "--adapter", str(rd / "adapter"), "--out", str(answers),
-               cwd=repo, check=False)  # fmt: skip
+               "--revision", cfg["base_revision"], *([] if BASELINE else ["--adapter", str(rd / "adapter")]),
+               "--out", str(answers), cwd=repo, check=False)  # fmt: skip
     (OUT / f"generate_stats_{split}.json").write_text(stats)
     sh(f"score-{split}", py, "-m", "smt.score", "--records", str(records), "--answers", str(answers),
-       "--name", f"{cfg['name']}-{split}", "--out", str(OUT / f"score_{split}.json"),
+       "--name", f"{cfg['name']}{'-zeroshot' if BASELINE else ''}-{split}", "--out", str(OUT / f"score_{split}.json"),
        cwd=repo, check=False)  # fmt: skip
 print("done")

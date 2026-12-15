@@ -1,5 +1,6 @@
 {
   "config": "configs/sft-r16-n2000-s1.yaml",
-  "splits": ["dev", "test", "test_unseen"],
-  "limit": null
+  "splits": ["dev", "test"],
+  "limit": null,
+  "baseline": true
 }
