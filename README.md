@@ -4,8 +4,8 @@ When does a small fine-tuned model beat a large prompted one? This repo fine-tun
 invoices into a fixed JSON schema, and measures it honestly on layouts it has never seen. The data is synthetic and generated
 by the generator of the sibling project `invoice-audit-agent`.
 
-**Status: work in progress. The first results are bad on unseen layouts and are reported as they are.** Rank ablation is in;
-data-size ablation, seeds, preference tuning and the quantized release are not done.
+**Status: work in progress. The first results are bad on unseen layouts and are reported as they are.** Rank and data-size ablations are in;
+seeds, preference tuning and the quantized release are not done.
 
 ## Results so far
 
@@ -25,12 +25,23 @@ Data is synthetic, one seed, one training run. Intervals are 95% bootstrap.
 | SFT, LoRA r8 | test (2 unseen layouts) | 150 | 78.0% | 1.3% (0 to 3.3) | 0.429 |
 | SFT, LoRA r32, otherwise as r16 | dev (layout `banner`) | 300 | 100% | 78.3% (73.7 to 83.0) | 0.911 |
 | SFT, LoRA r32 | test (2 unseen layouts) | 150 | 46.0% | 0% (0 to 0) | 0.589 |
+| SFT, LoRA r16, 500 invoices, otherwise as r16 | dev (layout `banner`) | 300 | 76.3% | 60.7% (55.0 to 66.0) | 0.767 |
+| SFT, 500 invoices | test (2 unseen layouts) | 150 | 14.0% | 0% (0 to 0) | 0.0 |
+| SFT, LoRA r16, 1,000 invoices, otherwise as r16 | dev (layout `banner`) | 300 | 100% | 75.0% (70.0 to 79.7) | 0.904 |
+| SFT, 1,000 invoices | test (2 unseen layouts) | 150 | 52.7% | 0.7% (0 to 2.0) | 0.052 |
 
 Rank ablation (`results/sft-r8-n2000-s1_2026-12-15/`, `results/sft-r32-n2000-s1_2026-12-15/`; same 2,000 invoices, schedule and seed 1 as r16, one run
 each): on dev the three ranks are within about 9 points of each other (70.7%, 79.7%, 78.3% fully correct for r8, r16, r32), with r8 lowest. On the unseen test
 layouts every rank is bad (1.3%, 5.3%, 0% fully correct) and the numbers do not order by rank: r8 gives more valid output (78% against 46% and 46%),
 which is the only visible difference, and it comes with low field accuracy on the valid answers as well. With one seed per rank this does not show that rank
 matters; it shows rank is not what limits unseen-layout accuracy here. The seeds needed to separate the ranks have not been run.
+
+Data-size ablation (`results/sft-r16-n500-s1_2026-12-16/`, `results/sft-r16-n1000-s1_2026-12-16/`; rank 16, 2 epochs, seed 1, one run each, so 500 and
+1,000 invoices mean fewer optimizer steps as well as less data): on dev, valid output rises from 76.3% (500) to 100% (1,000 and 2,000) and fully correct
+from 60.7% to 75.0% to 79.7%. The step from 1,000 to 2,000 invoices is within the intervals' reach (70.0 to 79.7 against 75 to 84). On the unseen test layouts
+more data does not help in any way these runs can show: fully correct is 0, 1 and 8 of 150, and valid output is 14.0%, 52.7% and 46.7%, not ordered by size.
+So data size buys in-layout accuracy, but with three training layouts it does not buy layout generalisation. Line F1 on test is near 0 for 500 and 1,000 mostly
+because few answers are valid. One seed each: no claim about the shape of the curve.
 
 How to read this:
 

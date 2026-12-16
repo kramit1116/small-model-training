@@ -175,3 +175,8 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
 ## Data-size runs submitted (2026-12-16)
 - Kernel smt-run, job branch -21: r16 with 500 and 1,000 invoices (configs/sft-r16-n500-s1.yaml, n1000), 2 epochs, seed 1, dev 300, test 150. Expected about 2.5 h on one T4. Collect as -22; save to `results/sft-r16-n500-s1_<date>/` and `n1000`, add README rows.
 - After this: seeds 2 and 3 of the main config, DPO, CI on claude/ci.
+
+## Data-size runs collected (2026-12-16)
+- Kernel smt-run (job -21, collected on -22): r16, 500 and 1,000 invoices, 2 epochs, seed 1, dev 300, test 150, one T4. Train 1,246 s (n500) and 2,379 s (n1000). Raw: `results/sft-r16-n500-s1_2026-12-16/`, `results/sft-r16-n1000-s1_2026-12-16/`.
+- Dev fully correct 182/300 (n500, valid 76.3%), 225/300 (n1000), 239 (n2000). Test fully correct 0, 1, 8 of 150; valid 14.0%, 52.7%, 46.7%. README rows and note added.
+- Next: seeds 2 and 3 of the main config (r16, n2000), then DPO, CI on claude/ci, interview notes.
