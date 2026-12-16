@@ -65,6 +65,7 @@ class DpoCfg(Strict):
     beta: float = Field(default=0.1, gt=0, le=2)
     learning_rate: float = Field(default=5e-6, gt=1e-8, lt=1e-3)
     epochs: float = Field(default=1.0, gt=0, le=10)
+    invoices: int = Field(default=300, ge=20)  # first N training records that are sampled for pairs
     samples_per_invoice: int = Field(default=4, ge=2, le=16)
     temperature: float = Field(default=0.8, gt=0, le=2)
     max_pairs: int = Field(default=4000, ge=50)

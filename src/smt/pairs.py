@@ -80,3 +80,33 @@ def _invalid_share(records: Sequence[Record], pairs: list[dict[str, Any]]) -> fl
 
 def write_pairs(path: Any, pairs: list[dict[str, Any]]) -> None:
     path.write_text("".join(json.dumps(p) + "\n" for p in pairs), encoding="utf-8")
+
+
+def main() -> None:
+    import argparse
+    from pathlib import Path
+
+    from smt.score import load_records
+
+    ap = argparse.ArgumentParser(description="Build preference pairs from `smt.generate --samples` output.")
+    ap.add_argument("--records", type=Path, required=True)
+    ap.add_argument("--samples", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--stats", type=Path, required=True)
+    ap.add_argument("--max-pairs", type=int, default=None)
+    ap.add_argument("--seed", type=int, default=1)
+    a = ap.parse_args()
+    got = {}
+    for line in a.samples.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            got[row["id"]] = row["answers"]
+    records = [r for r in load_records(a.records) if r.id in got]
+    pairs, stats = build_pairs(records, got, a.max_pairs, a.seed)
+    write_pairs(a.out, pairs)
+    a.stats.write_text(json.dumps(stats, indent=2))
+    print(json.dumps(stats))
+
+
+if __name__ == "__main__":
+    main()
