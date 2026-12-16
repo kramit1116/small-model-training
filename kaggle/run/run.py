@@ -94,6 +94,31 @@ def run_one(config_file: str) -> None:
             shutil.copy(rd / f, out / f)
         logs = json.loads(sorted(rd.glob("checkpoint-*/trainer_state.json"))[-1].read_text())["log_history"]
         (out / "train_speed.json").write_text(json.dumps([h for h in logs if "train_runtime" in h][-1:], indent=2))
+    DPO = cfg.get("kind") == "sft+dpo"
+    if DPO:
+        # Preference tuning: sample answers from the SFT adapter on the first training invoices, build pairs, train DPO
+        # on top. The SFT adapter is evaluated in the same run (answers under out/sft/), so SFT and SFT+DPO are compared
+        # on the same GPU run rather than against an older, possibly different, SFT training.
+        d = cfg["dpo"]
+        recs = [json.loads(x) for x in (data / "train.jsonl").read_text().splitlines()]
+        keep = [r for r in recs[: cfg["data"].get("train_size", 2000)] if r["layout"] in cfg["data"]["train_layouts"]]
+        sub = WORK / "dpo_source.jsonl"
+        sub.write_text("".join(json.dumps(r) + "\n" for r in keep[: d["invoices"]]))
+        samples, pairs = rd / "samples.jsonl", rd / "pairs.jsonl"
+        sh("dpo-sample", py, "-m", "smt.generate", "--records", str(sub), "--base", cfg["base_model"],
+           "--revision", cfg["base_revision"], "--adapter", str(rd / "adapter"), "--out", str(samples),
+           "--samples", str(d["samples_per_invoice"]), "--temperature", str(d["temperature"]), "--seed", str(d["seed"]),
+           "--batch", "2", cwd=repo)  # fmt: skip
+        sh("dpo-pairs", py, "-m", "smt.pairs", "--records", str(sub), "--samples", str(samples), "--out", str(pairs),
+           "--stats", str(out / "pair_stats.json"), "--max-pairs", str(d["max_pairs"]), "--seed", str(d["seed"]),
+           cwd=repo)  # fmt: skip
+        sh("dpo-train", py, "-m", "smt.train_dpo", "--config", str(cfg_path), "--data", str(data),
+           "--sft-adapter", str(rd / "adapter"), "--pairs", str(pairs), cwd=repo)  # fmt: skip
+        shutil.copy(rd / "dpo" / "loss_curve.json", out / "dpo_loss_curve.json")
+        kept = [json.loads(x) for x in pairs.read_text().splitlines()]  # without the prompt: a job returns 3 MB a file
+        (out / "pairs.jsonl").write_text(
+            "".join(json.dumps({k: v for k, v in p.items() if k != "prompt"}) + "\n" for p in kept)
+        )
     FEWSHOT = int(
         JOB.get("fewshot") or 0
     )  # examples from train.jsonl in the prompt, with the schema; only for the base model
@@ -101,6 +126,15 @@ def run_one(config_file: str) -> None:
     if JOB.get("batch"):
         fewshot_args += ["--batch", str(JOB["batch"])]
     tag = f"-fewshot{FEWSHOT}" if FEWSHOT else "-zeroshot"
+    # (label, adapter stack, output folder): plain runs have one entry; a DPO run evaluates SFT and SFT+DPO.
+    if BASELINE:
+        variants = [("", [], out)]
+    elif DPO:
+        sft, dpo = rd / "adapter", rd / "dpo" / "adapter"
+        variants = [("-sft", ["--adapter", str(sft)], out / "sft"),
+                    ("-dpo", ["--pre-adapter", str(sft), "--adapter", str(dpo)], out / "dpo")]  # fmt: skip
+    else:
+        variants = [("", ["--adapter", str(rd / "adapter")], out)]
     for split in JOB["splits"]:
         rows = [json.loads(x) for x in (data / f"{split}.jsonl").read_text().splitlines()]
         cap = (JOB.get("limits") or {}).get(split) or JOB.get("limit")
@@ -108,17 +142,18 @@ def run_one(config_file: str) -> None:
             rows = rows[: int(cap)]
         records = WORK / f"{split}_records.jsonl"
         records.write_text("".join(json.dumps(r) + "\n" for r in rows))
-        answers = out / f"answers_{split}.jsonl"
-        adapter_args = [] if BASELINE else ["--adapter", str(rd / "adapter")]
-        stats = sh(
-            f"generate-{split}", py, "-m", "smt.generate", "--records", str(records), "--base", cfg["base_model"],
-            "--revision", cfg["base_revision"], *adapter_args, "--out", str(answers), *fewshot_args,
-            cwd=repo, check=False,
-        )  # fmt: skip
-        (out / f"generate_stats_{split}.json").write_text(stats)
-        sh(f"score-{split}", py, "-m", "smt.score", "--records", str(records), "--answers", str(answers),
-           "--name", f"{cfg['name']}{tag if BASELINE else ''}-{split}", "--out", str(out / f"score_{split}.json"),
-           cwd=repo, check=False)  # fmt: skip
+        for label, adapter_args, vout in variants:
+            vout.mkdir(parents=True, exist_ok=True)
+            answers = vout / f"answers_{split}.jsonl"
+            stats = sh(
+                f"generate{label}-{split}", py, "-m", "smt.generate", "--records", str(records), "--base",
+                cfg["base_model"], "--revision", cfg["base_revision"], *adapter_args, "--out", str(answers),
+                *fewshot_args, cwd=repo, check=False,
+            )  # fmt: skip
+            (vout / f"generate_stats_{split}.json").write_text(stats)
+            sh(f"score{label}-{split}", py, "-m", "smt.score", "--records", str(records), "--answers", str(answers),
+               "--name", f"{cfg['name']}{label}{tag if BASELINE else ''}-{split}", "--out",
+               str(vout / f"score_{split}.json"), cwd=repo, check=False)  # fmt: skip
 
 
 for config_file in CONFIGS:
