@@ -4,8 +4,8 @@ When does a small fine-tuned model beat a large prompted one? This repo fine-tun
 invoices into a fixed JSON schema, and measures it honestly on layouts it has never seen. The data is synthetic and generated
 by the generator of the sibling project `invoice-audit-agent`.
 
-**Status: work in progress. The first results are bad on unseen layouts and are reported as they are.** Preference tuning,
-ablations and the quantized release are not done.
+**Status: work in progress. The first results are bad on unseen layouts and are reported as they are.** Rank ablation is in;
+data-size ablation, seeds, preference tuning and the quantized release are not done.
 
 ## Results so far
 
@@ -21,6 +21,16 @@ Data is synthetic, one seed, one training run. Intervals are 95% bootstrap.
 | SFT, LoRA r16, 2,000 invoices, 2 epochs | dev (layout `banner`, not trained on) | 300 | 100% | 79.7% (75 to 84) | 0.905 |
 | SFT, same adapter | test (2 unseen layouts) | 150 | 46.7% | 5.3% (2 to 9) | 0.593 |
 | SFT, same adapter | test with unseen supplier and buyer identities | 130 | 44.6% | 0.8% (0 to 2) | 0.539 |
+| SFT, LoRA r8, otherwise as r16 | dev (layout `banner`) | 300 | 100% | 70.7% (65.7 to 75.7) | 0.892 |
+| SFT, LoRA r8 | test (2 unseen layouts) | 150 | 78.0% | 1.3% (0 to 3.3) | 0.429 |
+| SFT, LoRA r32, otherwise as r16 | dev (layout `banner`) | 300 | 100% | 78.3% (73.7 to 83.0) | 0.911 |
+| SFT, LoRA r32 | test (2 unseen layouts) | 150 | 46.0% | 0% (0 to 0) | 0.589 |
+
+Rank ablation (`results/sft-r8-n2000-s1_2026-12-15/`, `results/sft-r32-n2000-s1_2026-12-15/`; same 2,000 invoices, schedule and seed 1 as r16, one run
+each): on dev the three ranks are within about 9 points of each other (70.7%, 79.7%, 78.3% fully correct for r8, r16, r32), with r8 lowest. On the unseen test
+layouts every rank is bad (1.3%, 5.3%, 0% fully correct) and the numbers do not order by rank: r8 gives more valid output (78% against 46% and 46%),
+which is the only visible difference, and it comes with low field accuracy on the valid answers as well. With one seed per rank this does not show that rank
+matters; it shows rank is not what limits unseen-layout accuracy here. The seeds needed to separate the ranks have not been run.
 
 How to read this:
 
@@ -67,7 +77,7 @@ Training needs `pip install -e '.[train]'` and a GPU; the settings that produced
 
 - Synthetic invoices from one generator with a fixed list of suppliers: supplier names and GSTINs repeat across splits (the unseen-identity
   variant exists to show this).
-- One training run and one seed per row. No ablations yet.
+- One training run and one seed per row. Only the rank ablation is done; data size, seeds and preference tuning are not.
 - Test layouts differ from training layouts by design; the failures there are the main finding so far.
 - No model is released.
 
