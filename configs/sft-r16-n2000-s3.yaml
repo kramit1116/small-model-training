@@ -1,0 +1,26 @@
+# Seed 3 of the main config: same data (data.seed 1, so same train, dev and test records), different training seed (LoRA init and data order).
+name: sft-r16-n2000-s3
+kind: sft
+base_model: Qwen/Qwen3.5-0.8B
+base_revision: 2fc06364715b967f1860aea9cf38778875588b17
+data:
+  seed: 1
+  train_size: 2000
+  train_layouts: [ledger, modern, typewriter]
+  dev_layout: banner
+  dev_size: 300
+  version: v1
+lora:
+  rank: 16
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+sft:
+  seed: 3
+  epochs: 2
+  learning_rate: 0.0002
+  per_device_batch: 2
+  grad_accum: 8
+  max_seq_len: 4096
+  warmup_ratio: 0.05
+  fp16: true
+  save_every_steps: 50

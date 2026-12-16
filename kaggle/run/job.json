@@ -1,5 +1,5 @@
 {
-  "configs": ["configs/sft-r16-n500-s1.yaml", "configs/sft-r16-n1000-s1.yaml"],
+  "configs": ["configs/sft-r16-n2000-s2.yaml", "configs/sft-r16-n2000-s3.yaml"],
   "splits": ["dev", "test"],
   "limit": null,
   "batch": 8
