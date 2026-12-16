@@ -50,7 +50,13 @@ def build_pairs(
         if chosen.strip() == answers[worst[1]].strip():
             continue
         pairs.append(
-            {"id": rec.id, "prompt": rec.prompt, "chosen": chosen, "rejected": answers[worst[1]], "on_policy": on_policy}
+            {
+                "id": rec.id,
+                "prompt": rec.prompt,
+                "chosen": chosen,
+                "rejected": answers[worst[1]],
+                "on_policy": on_policy,
+            }
         )
     available = len(pairs)
     if max_pairs is not None and available > max_pairs:

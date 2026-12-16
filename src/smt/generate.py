@@ -67,12 +67,84 @@ def answer_batch(model: Any, tok: Any, prompts: list[list[dict[str, str]]], max_
     return answers, n_tokens
 
 
+def sample_batch(
+    model: Any, tok: Any, prompts: list[list[dict[str, str]]], k: int, temperature: float, max_new: int, seed: int
+) -> list[list[str]]:
+    """`k` sampled answers for each prompt (temperature sampling, left padded, seeded)."""
+    import torch
+
+    torch.manual_seed(seed)
+    tok.padding_side = "left"
+    texts = [tok.apply_chat_template(p, tokenize=False, add_generation_prompt=True) for p in prompts]
+    enc = tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
+    with torch.no_grad():
+        out = model.generate(
+            **enc, max_new_tokens=max_new, do_sample=True, temperature=temperature, top_p=1.0, top_k=0,
+            num_return_sequences=k, pad_token_id=tok.pad_token_id,
+        )  # fmt: skip
+    new = out[:, enc["input_ids"].shape[1] :]
+    flat = [tok.decode(row, skip_special_tokens=True).strip() for row in new]
+    return [flat[i * k : (i + 1) * k] for i in range(len(prompts))]
+
+
+def load_model(base: str, revision: str | None, adapters: list[Path], tiny: bool, rows: list[dict[str, Any]]) -> Any:
+    """Base model with LoRA adapters applied in order: every adapter but the last is merged into the weights, so a
+    second-stage adapter (DPO) sits on top of the first (SFT), which is how it was trained."""
+    import torch
+
+    from smt.data import SYSTEM
+
+    if tiny:
+        model, tok = tiny_model_and_tokenizer(rows, SYSTEM, 1)
+    else:
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        tok = AutoTokenizer.from_pretrained(base, revision=revision)
+        model = AutoModelForCausalLM.from_pretrained(
+            base, revision=revision, torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32
+        )
+    if adapters:
+        from peft import PeftModel
+
+        for i, a in enumerate(adapters):
+            model = PeftModel.from_pretrained(model, str(a))
+            if i < len(adapters) - 1:
+                model = model.merge_and_unload()
+    model.eval()
+    if torch.cuda.is_available():
+        model.to("cuda")
+    return model, tok
+
+
+def run_samples(
+    records: Path, out: Path, base: str, revision: str | None, adapters: list[Path], k: int, temperature: float,
+    seed: int = 1, batch: int = 2, max_new: int = 700, tiny: bool = False, limit: int | None = None,
+) -> dict[str, Any]:  # fmt: skip
+    """Write {"id", "answers": [k sampled answers]} for each record (the input of `smt.pairs`)."""
+    ensure()
+    from smt.data import SYSTEM
+
+    rows = load_records(records, limit)
+    model, tok = load_model(base, revision, adapters, tiny, rows)
+    order = sorted(range(len(rows)), key=lambda i: len(rows[i]["prompt"]))
+    got: dict[str, list[str]] = {}
+    t0 = time.time()
+    for s in range(0, len(order), batch):
+        part = [rows[i] for i in order[s : s + batch]]
+        res = sample_batch(
+            model, tok, [build_messages(SYSTEM, r["prompt"]) for r in part], k, temperature, max_new, seed + s
+        )
+        got.update({r["id"]: a for r, a in zip(part, res, strict=True)})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(json.dumps({"id": r["id"], "answers": got[r["id"]]}) + "\n" for r in rows))
+    return {"invoices": len(rows), "samples_each": k, "seconds": round(time.time() - t0, 1)}
+
+
 def run(
     records: Path, out: Path, base: str, revision: str | None, adapter: Path | None,
     batch: int = 8, max_new: int = 700, tiny: bool = False, limit: int | None = None,
-    fewshot: int = 0, train: Path | None = None,
+    fewshot: int = 0, train: Path | None = None, pre_adapter: Path | None = None,
 ) -> dict[str, Any]:  # fmt: skip
-    import torch
 
     ensure()
     from invoice_audit.extraction.model_reader import SCHEMA
@@ -85,22 +157,7 @@ def run(
         if train is None:
             raise SystemExit("--fewshot needs --train")
         system, examples = fewshot_system(SYSTEM, SCHEMA), pick_examples(load_records(train, None), fewshot)
-    if tiny:
-        model, tok = tiny_model_and_tokenizer(rows, SYSTEM, 1)
-    else:
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-
-        tok = AutoTokenizer.from_pretrained(base, revision=revision)
-        model = AutoModelForCausalLM.from_pretrained(
-            base, revision=revision, torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32
-        )
-    if adapter:
-        from peft import PeftModel
-
-        model = PeftModel.from_pretrained(model, str(adapter))
-    model.eval()
-    if torch.cuda.is_available():
-        model.to("cuda")
+    model, tok = load_model(base, revision, [x for x in (pre_adapter, adapter) if x], tiny, rows)
     order = sorted(range(len(rows)), key=lambda i: len(rows[i]["prompt"]))  # similar lengths per batch
     answers: dict[str, str] = {}
     t0, tokens = time.time(), 0
@@ -129,9 +186,31 @@ def main() -> None:
     ap.add_argument("--fewshot", type=int, default=0, help="number of training examples shown in the prompt")
     ap.add_argument("--train", type=Path, default=None, help="train.jsonl the examples come from")
     ap.add_argument("--tiny", action="store_true")
+    ap.add_argument("--pre-adapter", type=Path, default=None, help="adapter merged first (SFT, under a DPO one)")
+    ap.add_argument("--samples", type=int, default=0, help="sample this many answers per record instead of greedy")
+    ap.add_argument("--temperature", type=float, default=0.8)
+    ap.add_argument("--seed", type=int, default=1)
     a = ap.parse_args()
+    if a.samples:
+        adapters = [x for x in (a.pre_adapter, a.adapter) if x]
+        print(json.dumps(run_samples(
+            a.records, a.out, a.base, a.revision, adapters, a.samples, a.temperature, a.seed, a.batch, a.max_new,
+            a.tiny, a.limit,
+        )))  # fmt: skip
+        return
     stats = run(
-        a.records, a.out, a.base, a.revision, a.adapter, a.batch, a.max_new, a.tiny, a.limit, a.fewshot, a.train
+        a.records,
+        a.out,
+        a.base,
+        a.revision,
+        a.adapter,
+        a.batch,
+        a.max_new,
+        a.tiny,
+        a.limit,
+        a.fewshot,
+        a.train,
+        a.pre_adapter,
     )
     print(json.dumps(stats))
 
