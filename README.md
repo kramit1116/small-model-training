@@ -4,13 +4,13 @@ When does a small fine-tuned model beat a large prompted one? This repo fine-tun
 invoices into a fixed JSON schema, and measures it honestly on layouts it has never seen. The data is synthetic and generated
 by the generator of the sibling project `invoice-audit-agent`.
 
-**Status: work in progress. The first results are bad on unseen layouts and are reported as they are.** Rank and data-size ablations are in;
-seeds, preference tuning and the quantized release are not done.
+**Status: work in progress. The first results are bad on unseen layouts and are reported as they are.** Rank, data-size and seed runs are in;
+preference tuning and the quantized release are not done.
 
 ## Results so far
 
 All numbers come from `results/`, produced by Kaggle T4 kernels (`kaggle/run`) and scored with `python -m smt.score`.
-Data is synthetic, one seed, one training run. Intervals are 95% bootstrap.
+Data is synthetic. Table rows are one training run each (seed 1) unless the seed table says otherwise. Intervals are 95% bootstrap.
 
 | System | Split | Invoices | Valid output | Fully correct | Line F1 |
 |---|---|---|---|---|---|
@@ -81,6 +81,18 @@ python -m smt.score --records <test_records.jsonl> --answers results/sft-r16-n20
 ```
 
 The records file is produced by the data kernel (`kaggle/data-build`), which needs Tesseract and the vendored generator.
+Seeds (`results/sft-r16-n2000-s1_2026-12-15/`, `results/sft-r16-n2000-s2_2026-12-16/`, `results/sft-r16-n2000-s3_2026-12-16/`; r16, 2,000 invoices,
+same records, only the training seed changes; dev 300, test 150). Mean over 3 seeds, with the lowest and highest seed in brackets:
+
+| Split | Valid output | Fully correct | Line F1 | Mean field accuracy |
+|---|---|---|---|---|
+| dev (layout `banner`) | 99.9% (99.7 to 100) | 77.7% (74.0 to 79.7) | 0.903 (0.893 to 0.912) | 0.990 (0.989 to 0.993) |
+| test (2 unseen layouts) | 61.4% (46.7 to 76.7) | 3.3% (0 to 5.3) | 0.651 (0.589 to 0.770) | 0.525 (0.428 to 0.666) |
+
+Per seed, fully correct on dev: 239, 222, 238 of 300; on test: 8, 7, 0 of 150. Three seeds are enough to see the spread, not to put an
+interval on the mean. Dev is stable across seeds; on unseen layouts the seeds differ by up to 30 points in valid output, so the earlier
+single-seed rank and data-size differences on test (a few points) are inside this seed noise and should not be read as effects.
+
 Training needs `pip install -e '.[train]'` and a GPU; the settings that produced the table are in
 `results/sft-r16-n2000-s1_2026-12-15/config.yaml` and `versions.json`.
 
@@ -88,7 +100,7 @@ Training needs `pip install -e '.[train]'` and a GPU; the settings that produced
 
 - Synthetic invoices from one generator with a fixed list of suppliers: supplier names and GSTINs repeat across splits (the unseen-identity
   variant exists to show this).
-- One training run and one seed per row. Only the rank ablation is done; data size, seeds and preference tuning are not.
+- One training run per table row; three seeds exist only for r16 with 2,000 invoices. Preference tuning is not done.
 - Test layouts differ from training layouts by design; the failures there are the main finding so far.
 - No model is released.
 

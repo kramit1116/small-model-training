@@ -184,3 +184,7 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
 ## Seeds 2 and 3 submitted (2026-12-16)
 - Kernel smt-run, control job branch -23: r16, 2,000 invoices, seeds 2 and 3 (data.seed stays 1, so same train/dev/test records; only the training seed changes). Dev 300, test 150. Expected about 3.7 h on one T4. Collect as -24; save to `results/sft-r16-n2000-s2_<date>/` and `s3`, report mean and spread of the 3 seeds in the README.
 - After this: DPO, CI on claude/ci, interview notes.
+
+## Seeds 2 and 3 collected (2026-12-16)
+- Kernel smt-run (job -23, collected on -24): r16, 2,000 invoices, seeds 2 and 3. Raw: `results/sft-r16-n2000-s2_2026-12-16/`, `s3`. Dev fully correct 222 and 238 of 300; test 7 and 0 of 150 (valid 76.7% and 60.7%). README has the 3-seed mean and spread; seed noise on test is large, so earlier rank/data-size test differences are not effects.
+- Next: DPO, CI on claude/ci, interview notes in the control repo.
