@@ -171,3 +171,7 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
 - Kernel smt-run (job branch -19, collected on -20): LoRA r8 and r32, 2,000 invoices, 2 epochs, seed 1, dev 300, test 150, one T4. Train 4,987 s (r8) and 4,928 s (r32), generation 970 s dev and 480 s test each. Raw: `results/sft-r8-n2000-s1_2026-12-15/`, `results/sft-r32-n2000-s1_2026-12-15/` (the checkpoints in the kernel output are not kept).
 - Dev fully correct: r8 212/300, r16 239, r32 235. Test fully correct: r8 2/150 (valid 78%), r16 8 (46.7%), r32 0 (46%). Mean field accuracy on test: r8 0.663, r16 0.428, r32 0.307. Non-monotonic in rank, one seed: reported as not telling rank apart. The r8 valid-output gain on test is the only visible difference.
 - Next: n500 and n1000 runs (configs exist), seeds 2 and 3 of the main config, DPO, CI on claude/ci.
+
+## Data-size runs submitted (2026-12-16)
+- Kernel smt-run, job branch -21: r16 with 500 and 1,000 invoices (configs/sft-r16-n500-s1.yaml, n1000), 2 epochs, seed 1, dev 300, test 150. Expected about 2.5 h on one T4. Collect as -22; save to `results/sft-r16-n500-s1_<date>/` and `n1000`, add README rows.
+- After this: seeds 2 and 3 of the main config, DPO, CI on claude/ci.
