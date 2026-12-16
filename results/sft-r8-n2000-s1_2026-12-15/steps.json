@@ -1,0 +1,58 @@
+{
+  "clone": {
+    "exit": 0,
+    "seconds": 1.5
+  },
+  "install": {
+    "exit": 0,
+    "seconds": 12.9
+  },
+  "drop-torchao": {
+    "exit": 0,
+    "seconds": 1.0
+  },
+  "versions": {
+    "exit": 0,
+    "seconds": 1.0
+  },
+  "sft-r8-n2000-s1:train": {
+    "exit": 0,
+    "seconds": 4987.0
+  },
+  "sft-r8-n2000-s1:generate-dev": {
+    "exit": 0,
+    "seconds": 970.7
+  },
+  "sft-r8-n2000-s1:score-dev": {
+    "exit": 0,
+    "seconds": 1.4
+  },
+  "sft-r8-n2000-s1:generate-test": {
+    "exit": 0,
+    "seconds": 483.0
+  },
+  "sft-r8-n2000-s1:score-test": {
+    "exit": 0,
+    "seconds": 1.0
+  },
+  "sft-r32-n2000-s1:train": {
+    "exit": 0,
+    "seconds": 4927.5
+  },
+  "sft-r32-n2000-s1:generate-dev": {
+    "exit": 0,
+    "seconds": 973.5
+  },
+  "sft-r32-n2000-s1:score-dev": {
+    "exit": 0,
+    "seconds": 1.4
+  },
+  "sft-r32-n2000-s1:generate-test": {
+    "exit": 0,
+    "seconds": 514.2
+  },
+  "sft-r32-n2000-s1:score-test": {
+    "exit": 0,
+    "seconds": 0.8
+  }
+}
