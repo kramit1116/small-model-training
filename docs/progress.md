@@ -192,3 +192,8 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
 ## DPO implemented and submitted (2026-12-16)
 - `smt.pairs` (pairs from sampled answers, on-policy share reported), `smt.generate --samples/--pre-adapter`, `smt.train_dpo` (SFT adapter merged, new LoRA on top, reference = SFT model), kernel stage in `kaggle/run/run.py` evaluating SFT and SFT+DPO in the same session (`out/sft/`, `out/dpo/`). 66 tests pass on a tiny random model; the real-size path is untested until the kernel runs.
 - Job: config `sft-dpo-r16-n2000-s1` (SFT seed 1 again, 300 invoices x 4 samples, beta 0.1, lr 5e-5, one run). Expected about 3.5 h on one T4. Seeds 2 and 3 of DPO only if time allows.
+
+## DPO round 1 collected: no-op (2026-12-17)
+- Kernel smt-run (job -25, collected on -26). 38 pairs, on-policy share 7.9%; DPO grad_norm nan, loss 0.6931 for all 5 steps (fp16), so the SFT+DPO answers equal the SFT answers. Raw in `results/sft-dpo-r16-n2000-s1_round1_2026-12-17/`.
+- Fixed: DPO in fp32, `assert_finite` stops the run, config now 8 samples at temperature 1.0. Round 2 submitted (about 4.5 h).
+- Next: collect round 2, README rows, CI on claude/ci, interview notes, stage review.

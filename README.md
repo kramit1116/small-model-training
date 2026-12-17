@@ -96,11 +96,20 @@ single-seed rank and data-size differences on test (a few points) are inside thi
 Training needs `pip install -e '.[train]'` and a GPU; the settings that produced the table are in
 `results/sft-r16-n2000-s1_2026-12-15/config.yaml` and `versions.json`.
 
+## Preference tuning, round 1: did nothing
+
+`results/sft-dpo-r16-n2000-s1_round1_2026-12-17/`. SFT (r16, 2,000 invoices, seed 1) then DPO on 300 training invoices x 4 samples at temperature 0.8.
+Only 38 preference pairs came out (231 of 300 invoices were answered correctly in all four samples; on-policy share of the pairs 7.9%).
+DPO logged `grad_norm` nan and loss 0.6931 at every one of its 5 steps: under fp16 no update was applied, so SFT+DPO is the SFT adapter and its answers are byte-identical
+to it (dev 245/300, test 20/150, valid 100% for both). This is not a result about DPO; it is a bug (fixed: fp32 and a check that stops the run on non-finite gradients).
+Side note: retraining SFT with seed 1 gave 20/150 on test here and 8/150 in the earlier seed-1 run, the same spread seen across seeds above.
+Round 2 (8 samples, temperature 1.0, fp32) is submitted; its numbers are not in yet.
+
 ## Limitations
 
 - Synthetic invoices from one generator with a fixed list of suppliers: supplier names and GSTINs repeat across splits (the unseen-identity
   variant exists to show this).
-- One training run per table row; three seeds exist only for r16 with 2,000 invoices. Preference tuning is not done.
+- One training run per table row; three seeds exist only for r16 with 2,000 invoices. Preference tuning: round 1 was a no-op (bug), round 2 pending.
 - Test layouts differ from training layouts by design; the failures there are the main finding so far.
 - No model is released.
 
