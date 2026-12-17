@@ -1,4 +1,5 @@
 # SFT as sft-r16-n2000-s1, then DPO on pairs sampled from that SFT adapter (training layouts only; docs/design.md 3.3).
+# Round 1 (4 samples, temperature 0.8, fp16) gave 38 pairs and nan gradients, so DPO changed nothing (README); round 2 samples 8 at temperature 1.0 and trains in fp32.
 # beta 0.1 and lr 5e-5 (a LoRA adapter, so higher than full fine-tuning) are common starting values; there is budget for one run, so they are not tuned (see README).
 name: sft-dpo-r16-n2000-s1
 kind: sft+dpo
@@ -30,7 +31,7 @@ dpo:
   learning_rate: 5.0e-5
   epochs: 1
   invoices: 300
-  samples_per_invoice: 4
-  temperature: 0.8
+  samples_per_invoice: 8
+  temperature: 1.0
   max_pairs: 300
   seed: 1

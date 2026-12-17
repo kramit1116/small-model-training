@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,16 @@ def to_pair_example(pair: dict[str, Any], system: str) -> dict[str, Any]:
         "chosen": [{"role": "assistant", "content": pair["chosen"]}],
         "rejected": [{"role": "assistant", "content": pair["rejected"]}],
     }
+
+
+def assert_finite(history: list[dict[str, Any]]) -> None:
+    """Stop a run whose gradients were not finite: under fp16 the first real run logged grad_norm nan at every step,
+    the optimiser skipped every update, the loss stayed at ln 2 and the "DPO" model was the SFT model."""
+    bad = [h["step"] for h in history if "grad_norm" in h and not math.isfinite(float(h["grad_norm"]))]
+    if bad:
+        raise SystemExit(
+            f"DPO gradients were not finite at steps {bad}: nothing was learned, do not evaluate this adapter"
+        )
 
 
 def train_dpo(
@@ -80,7 +91,7 @@ def train_dpo(
         logging_steps=1,
         seed=d.seed,
         data_seed=d.seed,
-        fp16=cfg.sft.fp16 and not cpu,
+        fp16=False,  # fp16 gave nan gradients on the first real run (see assert_finite); the 0.8B model fits in fp32
         use_cpu=cpu,
         gradient_checkpointing=not tiny,
         max_length=cfg.sft.max_seq_len,
@@ -96,7 +107,8 @@ def train_dpo(
     trainer.train(resume_from_checkpoint=str(resume) if resume else None)
     trainer.save_model(str(out / "adapter"))
     hist = [h for h in trainer.state.log_history if "loss" in h]
-    keep = ("step", "loss", "rewards/accuracies", "rewards/margins")
+    assert_finite(hist)
+    keep = ("step", "loss", "grad_norm", "rewards/accuracies", "rewards/margins")
     (out / "loss_curve.json").write_text(json.dumps([{k: h[k] for k in keep if k in h} for h in hist]))
     return out
 
