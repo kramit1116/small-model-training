@@ -197,3 +197,8 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
 - Kernel smt-run (job -25, collected on -26). 38 pairs, on-policy share 7.9%; DPO grad_norm nan, loss 0.6931 for all 5 steps (fp16), so the SFT+DPO answers equal the SFT answers. Raw in `results/sft-dpo-r16-n2000-s1_round1_2026-12-17/`.
 - Fixed: DPO in fp32, `assert_finite` stops the run, config now 8 samples at temperature 1.0. Round 2 submitted (about 4.5 h).
 - Next: collect round 2, README rows, CI on claude/ci, interview notes, stage review.
+
+## DPO round 2 crashed, round 3 submitted (2026-12-18)
+- Round 2 (job -27, collected on -28): SFT, sampling and pairs ran (62 pairs, 43.6% on-policy), DPO then crashed with a bf16 GEMM error on the T4 (TRL 1.20 enables bf16 when fp16 is off). Raw in `results/sft-dpo-r16-n2000-s1_round2_failed_2026-12-18/`.
+- Fixed with `bf16=False` plus a regression test; 68 tests pass. Whole run repeats (about 4.5 h).
+- Next: collect round 3, README rows, CI on claude/ci, interview notes, stage review.

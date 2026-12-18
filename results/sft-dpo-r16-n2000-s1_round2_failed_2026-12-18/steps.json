@@ -1,0 +1,38 @@
+{
+  "clone": {
+    "exit": 0,
+    "seconds": 1.2
+  },
+  "install": {
+    "exit": 0,
+    "seconds": 11.4
+  },
+  "drop-torchao": {
+    "exit": 0,
+    "seconds": 0.8
+  },
+  "versions": {
+    "exit": 0,
+    "seconds": 0.9
+  },
+  "train": {
+    "exit": 0,
+    "seconds": 4848.8
+  },
+  "dpo-sample": {
+    "exit": 0,
+    "seconds": 3834.4
+  },
+  "dpo-pairs": {
+    "exit": 0,
+    "seconds": 6.6
+  },
+  "dpo-train": {
+    "exit": 1,
+    "seconds": 24.5
+  },
+  "configs/sft-dpo-r16-n2000-s1.yaml:aborted": {
+    "exit": 1,
+    "reason": "failed: dpo-train"
+  }
+}
