@@ -12,7 +12,7 @@ from tests.test_train_sft import cfg, make_data  # noqa: E402
 
 from smt.config import RunCfg  # noqa: E402
 from smt.generate import run  # noqa: E402
-from smt.train_dpo import to_pair_example, train_dpo  # noqa: E402
+from smt.train_dpo import build_dpo_args, to_pair_example, train_dpo  # noqa: E402
 from smt.train_sft import train  # noqa: E402
 
 
@@ -21,6 +21,12 @@ def dpo_cfg(tmp_path, name: str) -> RunCfg:
     raw["kind"] = "sft+dpo"
     raw["dpo"] = {"beta": 0.1, "learning_rate": 5e-4, "epochs": 1, "max_pairs": 50}
     return RunCfg.model_validate(raw)
+
+
+def test_dpo_args_never_use_half_precision(tmp_path) -> None:
+    # TRL 1.20 sets bf16=True when fp16 is off; on a T4 that crashed the real run in backward (no bf16 GEMM)
+    args = build_dpo_args(dpo_cfg(tmp_path, "run-args"), tmp_path / "out", cpu=True, tiny=False, max_steps=None)
+    assert args.bf16 is False and args.fp16 is False
 
 
 def test_pair_example_shares_the_prompt() -> None:

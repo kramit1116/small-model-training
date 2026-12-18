@@ -41,13 +41,42 @@ def assert_finite(history: list[dict[str, Any]]) -> None:
         )
 
 
+def build_dpo_args(cfg: RunCfg, out: Path, cpu: bool, tiny: bool, max_steps: int | None) -> Any:
+    from trl import DPOConfig  # type: ignore[attr-defined]
+
+    d = cfg.dpo
+    assert d is not None
+    return DPOConfig(
+        output_dir=str(out),
+        beta=d.beta,
+        learning_rate=d.learning_rate,
+        num_train_epochs=d.epochs,
+        max_steps=max_steps if max_steps else -1,
+        per_device_train_batch_size=1,
+        gradient_accumulation_steps=8,
+        warmup_steps=0.1,
+        lr_scheduler_type="cosine",
+        save_strategy="steps",
+        save_steps=50,
+        logging_steps=1,
+        seed=d.seed,
+        data_seed=d.seed,
+        fp16=False,  # fp16 gave nan gradients on the first real run (see assert_finite); the 0.8B model fits in fp32
+        bf16=False,  # TRL 1.20 turns bf16 on when fp16 is off; the T4 has no bf16 GEMM, round 2 crashed in backward
+        use_cpu=cpu,
+        gradient_checkpointing=not tiny,
+        max_length=cfg.sft.max_seq_len,
+        report_to="none",
+    )
+
+
 def train_dpo(
     cfg: RunCfg, data_dir: Path, sft_adapter: Path, pairs_path: Path, tiny: bool = False, max_steps: int | None = None
 ) -> Path:
     import torch
     from datasets import Dataset
     from peft import LoraConfig, PeftModel
-    from trl import DPOConfig, DPOTrainer  # type: ignore[attr-defined]
+    from trl import DPOTrainer  # type: ignore[attr-defined]
 
     ensure()
     from smt.data import SYSTEM
@@ -76,27 +105,7 @@ def train_dpo(
         )
     model = PeftModel.from_pretrained(model, str(sft_adapter)).merge_and_unload()
     cpu = not torch.cuda.is_available()
-    args = DPOConfig(
-        output_dir=str(out),
-        beta=d.beta,
-        learning_rate=d.learning_rate,
-        num_train_epochs=d.epochs,
-        max_steps=max_steps if max_steps else -1,
-        per_device_train_batch_size=1,
-        gradient_accumulation_steps=8,
-        warmup_steps=0.1,
-        lr_scheduler_type="cosine",
-        save_strategy="steps",
-        save_steps=50,
-        logging_steps=1,
-        seed=d.seed,
-        data_seed=d.seed,
-        fp16=False,  # fp16 gave nan gradients on the first real run (see assert_finite); the 0.8B model fits in fp32
-        use_cpu=cpu,
-        gradient_checkpointing=not tiny,
-        max_length=cfg.sft.max_seq_len,
-        report_to="none",
-    )
+    args = build_dpo_args(cfg, out, cpu, tiny, max_steps)
     lora = LoraConfig(
         r=cfg.lora.rank, lora_alpha=cfg.lora.effective_alpha, lora_dropout=cfg.lora.dropout,
         target_modules=list(cfg.lora.target_modules), task_type="CAUSAL_LM",
