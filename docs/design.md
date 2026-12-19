@@ -57,11 +57,11 @@ Fixed assumptions:
  Kaggle: SFT (TRL + PEFT LoRA) --> sample on training invoices --> preference pairs --> DPO
    |                                                                                       |
    v                                                                                       v
- evaluation harness: rules | base | few-shot base | prompted 2B | fine-tuned (SFT, SFT+DPO) | Claude
+ evaluation harness: rules | base | few-shot base | prompted 2B (NOT DONE) | fine-tuned (SFT, SFT+DPO) | Claude
    |   per-field accuracy, fully-correct invoices, valid-output rate, latency, tokens
    v
  results/*.json --> report (tables, intervals) --> README
- release: merged weights --> GGUF Q4 (llama.cpp) --> re-evaluated --> model card + small demo
+ release (NOT DONE, left to the owner): merged weights --> GGUF Q4 (llama.cpp) --> re-evaluated --> model card
 ```
 
 ### 3.1 Data
