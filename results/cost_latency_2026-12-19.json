@@ -1,0 +1,86 @@
+{
+ "assumed_usd_per_gpu_hour": 0.35,
+ "note": "rate is an assumption; the runs used free Kaggle T4 quota. Times are measured.",
+ "rows": {
+  "sft-r16-n2000-s1": {
+   "train_seconds": 4742.8,
+   "train_cost_usd_at_assumed_rate": 0.46,
+   "test_invoices": 150,
+   "generate_seconds_per_invoice": 2.86,
+   "generate_tokens_per_invoice": 303.1,
+   "generate_seconds_per_1000_invoices": 2859,
+   "generate_cost_per_1000_invoices_usd_at_assumed_rate": 0.278,
+   "batch": 8
+  },
+  "sft-r16-n2000-s2": {
+   "train_seconds": 4765.4,
+   "train_cost_usd_at_assumed_rate": 0.46,
+   "test_invoices": 150,
+   "generate_seconds_per_invoice": 2.95,
+   "generate_tokens_per_invoice": 307.7,
+   "generate_seconds_per_1000_invoices": 2951,
+   "generate_cost_per_1000_invoices_usd_at_assumed_rate": 0.287,
+   "batch": 8
+  },
+  "sft-r16-n2000-s3": {
+   "train_seconds": 4727.8,
+   "train_cost_usd_at_assumed_rate": 0.46,
+   "test_invoices": 150,
+   "generate_seconds_per_invoice": 2.97,
+   "generate_tokens_per_invoice": 305.4,
+   "generate_seconds_per_1000_invoices": 2965,
+   "generate_cost_per_1000_invoices_usd_at_assumed_rate": 0.288,
+   "batch": 8
+  },
+  "sft-r16-n1000-s1": {
+   "train_seconds": 2379.1,
+   "train_cost_usd_at_assumed_rate": 0.23,
+   "test_invoices": 150,
+   "generate_seconds_per_invoice": 2.89,
+   "generate_tokens_per_invoice": 301.6,
+   "generate_seconds_per_1000_invoices": 2890,
+   "generate_cost_per_1000_invoices_usd_at_assumed_rate": 0.281,
+   "batch": 8
+  },
+  "sft-r16-n500-s1": {
+   "train_seconds": 1245.8,
+   "train_cost_usd_at_assumed_rate": 0.12,
+   "test_invoices": 150,
+   "generate_seconds_per_invoice": 2.92,
+   "generate_tokens_per_invoice": 302.0,
+   "generate_seconds_per_1000_invoices": 2924,
+   "generate_cost_per_1000_invoices_usd_at_assumed_rate": 0.284,
+   "batch": 8
+  },
+  "few-shot base (no training)": {
+   "train_seconds": null,
+   "train_cost_usd_at_assumed_rate": null,
+   "test_invoices": 150,
+   "generate_seconds_per_invoice": 4.55,
+   "generate_tokens_per_invoice": 304.2,
+   "generate_seconds_per_1000_invoices": 4552,
+   "generate_cost_per_1000_invoices_usd_at_assumed_rate": 0.443,
+   "batch": 4
+  },
+  "sft+dpo round 3, SFT part": {
+   "train_seconds": 4934.8,
+   "train_cost_usd_at_assumed_rate": 0.48,
+   "test_invoices": 150,
+   "generate_seconds_per_invoice": 3.1,
+   "generate_tokens_per_invoice": 307.0,
+   "generate_seconds_per_1000_invoices": 3103,
+   "generate_cost_per_1000_invoices_usd_at_assumed_rate": 0.302,
+   "batch": 8
+  },
+  "sft+dpo round 3, DPO part": {
+   "train_seconds": 385.2,
+   "train_cost_usd_at_assumed_rate": 0.04,
+   "test_invoices": 150,
+   "generate_seconds_per_invoice": 3.21,
+   "generate_tokens_per_invoice": 306.9,
+   "generate_seconds_per_1000_invoices": 3205,
+   "generate_cost_per_1000_invoices_usd_at_assumed_rate": 0.312,
+   "batch": 8
+  }
+ }
+}
