@@ -207,3 +207,7 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
 - Kernel smt-run (job -34, collected on -35). 65 pairs, 43.1% on-policy, DPO 9 steps, grad_norm finite, loss 0.693 to 0.569. Raw in `results/sft-dpo-r16-n2000-s1_round3_2026-12-19/`.
 - Result: DPO worse than SFT. Dev 238 vs 244 of 300; test valid 85.3% vs 99.3%, mean field accuracy 0.790 vs 0.888, fully correct 18 vs 20 of 150. Reported plainly in the README.
 - Next: CI on claude/ci, interview notes (DPO answers) in the control repo, stage review.
+
+## CI green, handed to review (2026-12-19)
+- CI run 50459625915 on claude/ci at 6bf4b69 passed (make check: ruff, mypy, 57 fast tests). Three slow tests (full test split, about 5 min) run with `make test-all`, not in CI.
+- DPO round 3 is a negative single-seed result. Seeds 2 and 3 of DPO were not run. Next: review stage.
