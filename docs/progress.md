@@ -221,3 +221,7 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
 - R6: `train_speed.json` written by `smt.train_sft` from the closing log entry; old folders keep `[]`.
 - R7: README nits fixed.
 - Next: recheck.
+
+## Measure finished (2026-12-19)
+- Check run (control job -36, collected on -38): generation is deterministic; a fourth seed-1 training again differs (87.3% valid, 21/150); schema prompt gives 100% valid but 13/150 fully correct. Raw in `results/sft-r16-n2000-s1_check_run_2026-12-19/`. README pending items cleared. Cause of the same-seed difference still unknown.
+- Next: recheck/final per RUNBOOK.
