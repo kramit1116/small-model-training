@@ -141,6 +141,12 @@ def run_one(config_file: str) -> None:
                     ("-dpo", ["--pre-adapter", str(sft), "--adapter", str(dpo)], out / "dpo")]  # fmt: skip
     else:
         variants = [("", ["--adapter", str(rd / "adapter")], out)]
+        # Check runs (job "checks"): the same adapter again with the same prompt (is generation deterministic? R1) and with the
+        # schema system prompt of the few-shot baseline (does the prompt explain the SFT failure? R2).
+        if "again" in (JOB.get("checks") or []):
+            variants.append(("-again", ["--adapter", str(rd / "adapter")], out / "again"))
+        if "schema-prompt" in (JOB.get("checks") or []):
+            variants.append(("-schemaprompt", ["--adapter", str(rd / "adapter"), "--schema-prompt"], out / "schema_prompt"))
     for split in JOB["splits"]:
         rows = [json.loads(x) for x in (data / f"{split}.jsonl").read_text().splitlines()]
         cap = (JOB.get("limits") or {}).get(split) or JOB.get("limit")

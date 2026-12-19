@@ -28,3 +28,22 @@ def test_tiny_sampling_gives_k_answers_per_record(tmp_path):
     rows = [json.loads(x) for x in out.read_text().splitlines()]
     assert [r["id"] for r in rows] == [f"r{i}" for i in range(4)]
     assert all(len(r["answers"]) == 3 for r in rows) and stats["samples_each"] == 3
+
+
+def test_schema_prompt_changes_the_system_prompt_only(tmp_path, monkeypatch):
+    import smt.generate as g
+
+    seen = []
+    real = g.answer_batch
+
+    def spy(model, tok, prompts, max_new):
+        seen.append(prompts[0])
+        return real(model, tok, prompts, max_new)
+
+    monkeypatch.setattr(g, "answer_batch", spy)
+    data = make_data(tmp_path / "d", n=2)
+    run(data / "train.jsonl", tmp_path / "a.jsonl", "", None, None, batch=2, max_new=3, tiny=True)
+    run(data / "train.jsonl", tmp_path / "b.jsonl", "", None, None, batch=2, max_new=3, tiny=True, schema_prompt=True)
+    plain, schema = seen
+    assert "CGST, SGST or IGST" not in plain[0]["content"] and "CGST, SGST or IGST" in schema[0]["content"]
+    assert plain[1:] == schema[1:] and len(plain) == 2  # same user message, no examples added

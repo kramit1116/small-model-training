@@ -143,7 +143,7 @@ def run_samples(
 def run(
     records: Path, out: Path, base: str, revision: str | None, adapter: Path | None,
     batch: int = 8, max_new: int = 700, tiny: bool = False, limit: int | None = None,
-    fewshot: int = 0, train: Path | None = None, pre_adapter: Path | None = None,
+    fewshot: int = 0, train: Path | None = None, pre_adapter: Path | None = None, schema_prompt: bool = False,
 ) -> dict[str, Any]:  # fmt: skip
 
     ensure()
@@ -153,6 +153,8 @@ def run(
 
     rows = load_records(records, limit)
     system, examples = SYSTEM, None
+    if schema_prompt:  # the few-shot system prompt without examples, for adapters (R2: same prompt as the base model)
+        system = fewshot_system(SYSTEM, SCHEMA)
     if fewshot:
         if train is None:
             raise SystemExit("--fewshot needs --train")
@@ -185,6 +187,7 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--fewshot", type=int, default=0, help="number of training examples shown in the prompt")
     ap.add_argument("--train", type=Path, default=None, help="train.jsonl the examples come from")
+    ap.add_argument("--schema-prompt", action="store_true", help="system prompt with the schema in words, no examples")
     ap.add_argument("--tiny", action="store_true")
     ap.add_argument("--pre-adapter", type=Path, default=None, help="adapter merged first (SFT, under a DPO one)")
     ap.add_argument("--samples", type=int, default=0, help="sample this many answers per record instead of greedy")
@@ -211,6 +214,7 @@ def main() -> None:
         a.fewshot,
         a.train,
         a.pre_adapter,
+        a.schema_prompt,
     )
     print(json.dumps(stats))
 
