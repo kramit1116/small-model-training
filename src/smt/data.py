@@ -104,6 +104,23 @@ def _record(sample: Sample, root: Path, seed: int) -> Record | None:
     return Record(sample.id, sample.split, sample.layout, sample.scanned, seed, prompt, answer, text_hash(prompt))
 
 
+def build_example_records(plan: Plan, k: int, work: Path | None = None) -> list[Record]:
+    """The records `pick_examples` would choose from `build_records(plan)`, reading only those `k` documents.
+
+    Generating the plan is cheap; reading (Tesseract for scans) is what takes minutes, so the 4,000-invoice train split
+    need not be read just to show 3 examples in a prompt. Same result as picking from the full build when nothing is
+    skipped (tested).
+    """
+    from smt.generate import pick_indices
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) if work is None else work
+        samples = list(generate(plan, root / "files"))
+        chosen = [samples[i] for i in pick_indices([s.layout for s in samples], k)]
+        found = [_record(s, root, plan.seed) for s in chosen]
+        return [r for r in found if r is not None]
+
+
 def count_scanned(plan: Plan) -> int:
     """How many documents of `plan` are scans (needs the generator only, no OCR)."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -118,4 +135,13 @@ def to_jsonl(records: list[Record], path: Path) -> str:
     return hashlib.sha256(body.encode()).hexdigest()
 
 
-__all__ = ["SYSTEM", "Record", "answer_dict", "answer_text", "build_records", "text_hash", "to_jsonl"]
+__all__ = [
+    "SYSTEM",
+    "Record",
+    "answer_dict",
+    "answer_text",
+    "build_example_records",
+    "build_records",
+    "text_hash",
+    "to_jsonl",
+]

@@ -29,13 +29,13 @@ def fewshot_system(system: str, schema: dict[str, Any]) -> str:
     )
 
 
-def pick_examples(train: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
-    """`k` training records, one layout after another (sorted by name), first records of the file. Deterministic."""
-    by_layout: dict[str, list[dict[str, Any]]] = {}
-    for r in train:
-        by_layout.setdefault(r["layout"], []).append(r)
+def pick_indices(layouts_in_order: list[str], k: int) -> list[int]:
+    """Positions of the `k` examples: one layout after another (sorted by name), first of each. Deterministic."""
+    by_layout: dict[str, list[int]] = {}
+    for i, name in enumerate(layouts_in_order):
+        by_layout.setdefault(name, []).append(i)
     layouts = sorted(by_layout)
-    picked: list[dict[str, Any]] = []
+    picked: list[int] = []
     depth = 0
     while layouts and len(picked) < k and depth < max(len(v) for v in by_layout.values()):
         for name in layouts:
@@ -43,6 +43,11 @@ def pick_examples(train: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
                 picked.append(by_layout[name][depth])
         depth += 1
     return picked
+
+
+def pick_examples(train: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
+    """`k` training records, one layout after another (sorted by name), first records of the file. Deterministic."""
+    return [train[i] for i in pick_indices([r["layout"] for r in train], k)]
 
 
 def build_messages(system: str, prompt: str, examples: list[dict[str, Any]] | None = None) -> list[dict[str, str]]:

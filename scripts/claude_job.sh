@@ -9,15 +9,14 @@ if ! command -v tesseract >/dev/null; then
   sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-eng
 fi
 python -m pip install -q -e '.[data]'
-python -m smt.build_data --out data --report data/report.json --train-n 4000 --dev-n 10 --workers 4
+# Only the test split is read in full; of the train split only the few-shot examples are read (smt.build_job_data),
+# because reading 4,000 invoices does not fit the job's time limit. The test hash is checked against the other systems'.
+python -m smt.build_job_data --out data --examples "$fewshot" --workers 4
 python - <<'PY'
 import hashlib, json
-# The full train split is built because the examples in the prompt must be the ones the base model saw: which
-# documents are scans depends on the split size, so a smaller train split gives different examples.
-for name in ("train", "test"):
-    want = json.load(open("results/data_report.json"))["file_sha256"][name]
-    got = hashlib.sha256(open(f"data/{name}.jsonl", "rb").read()).hexdigest()
-    assert got == want, f"{name} differs from the data the other systems used: {got} != {want}"
+want = json.load(open("results/data_report.json"))["file_sha256"]["test"]
+got = hashlib.sha256(open("data/test.jsonl", "rb").read()).hexdigest()
+assert got == want, f"test differs from the data the other systems used: {got} != {want}"
 PY
 python -m smt.claude_eval --records data/test.jsonl --train data/train.jsonl --model "$model" --fewshot "$fewshot" \
   --usd-per-mtok-in "$usd_in" --usd-per-mtok-out "$usd_out" --max-usd "${CLAUDE_MAX_USD:-1}" --out results/claude_test
