@@ -11,13 +11,14 @@ inference it is stacked on the SFT adapter (`smt.generate --pre-adapter`). A dir
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
 from typing import Any
 
 from smt.config import RunCfg, load_config
-from smt.rundir import latest_checkpoint
+from smt.rundir import ConfigChanged, latest_checkpoint
 from smt.train_sft import load_records, tiny_model_and_tokenizer
 from smt.vendor import ensure
 
@@ -39,6 +40,22 @@ def assert_finite(history: list[dict[str, Any]]) -> None:
         raise SystemExit(
             f"DPO gradients were not finite at steps {bad}: nothing was learned, do not evaluate this adapter"
         )
+
+
+def dpo_digest(cfg: RunCfg, pairs_path: Path) -> str:
+    """Digest of what defines a DPO run: its config section and the exact pairs file."""
+    assert cfg.dpo is not None
+    body = json.dumps(cfg.dpo.model_dump(mode="json"), sort_keys=True).encode()
+    return hashlib.sha256(body + hashlib.sha256(pairs_path.read_bytes()).digest()).hexdigest()[:16]
+
+
+def guard_dpo_dir(out: Path, digest: str) -> None:
+    """Refuse to resume into a DPO directory made with other settings or other pairs (SFT has the same rule)."""
+    marker = out / "dpo_digest.txt"
+    if marker.exists() and marker.read_text().strip() != digest:
+        raise ConfigChanged(f"{out} was made with DPO digest {marker.read_text().strip()}, this run is {digest}")
+    out.mkdir(parents=True, exist_ok=True)
+    marker.write_text(digest + "\n")
 
 
 def build_dpo_args(cfg: RunCfg, out: Path, cpu: bool, tiny: bool, max_steps: int | None) -> Any:
@@ -88,7 +105,7 @@ def train_dpo(
     if not pairs:
         raise SystemExit("no preference pairs")
     out = cfg.run_dir / "dpo"
-    out.mkdir(parents=True, exist_ok=True)
+    guard_dpo_dir(out, dpo_digest(cfg, pairs_path))
     if tiny:
         rows = [
             r
@@ -114,9 +131,9 @@ def train_dpo(
     trainer = DPOTrainer(model=model, args=args, train_dataset=ds, processing_class=tokenizer, peft_config=lora)
     resume = latest_checkpoint(out)
     trainer.train(resume_from_checkpoint=str(resume) if resume else None)
-    trainer.save_model(str(out / "adapter"))
     hist = [h for h in trainer.state.log_history if "loss" in h]
-    assert_finite(hist)
+    assert_finite(hist)  # before saving: a non-finite run must not leave an adapter that looks usable
+    trainer.save_model(str(out / "adapter"))
     keep = ("step", "loss", "grad_norm", "rewards/accuracies", "rewards/margins")
     (out / "loss_curve.json").write_text(json.dumps([{k: h[k] for k in keep if k in h} for h in hist]))
     return out
