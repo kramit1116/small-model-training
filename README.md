@@ -60,8 +60,8 @@ How to read this:
   `line.gst_rate` are 0% on dev: it answers `null`), and on test `round_off` is right in 19.5% and `grand_total` in 54.7%. The few-shot
   system prompt also states the schema and says `kind` is exactly CGST, SGST or IGST whatever label the page prints; the SFT adapters were run with the
   agent's plain system prompt, which says nothing about it. So the few-shot and SFT test rows are **not the same prompt**, and the rule in the
-  few-shot prompt is the one that fixes the SFT model's main failure below. Running the adapters with the few-shot system prompt (generation only)
-  was not done; it would remove this confound. The base model is the same 0.8B model; a large prompted model has not been run (see "Not done").
+  few-shot prompt is the one that fixes the SFT model's main failure below. One adapter was later run with the few-shot system prompt: 13 of 150 fully
+  correct, against 21 of 150 with its own prompt (see "Check run"). The base model is the same 0.8B model; the large prompted model is the Claude row.
 - The fine-tuned model reads a layout it was not trained on well (dev), but the test layouts are the real generalisation check and it
   mostly fails there. Reasons found in the saved answers (`docs/progress.md`; this is the 12-15 run, see the next section): on the `letterhead` layout it writes the printed tax
   label ("Integrated Tax") where the schema wants `IGST`, which the agent's parser rejects (67 of 75 invalid); among answers that are
