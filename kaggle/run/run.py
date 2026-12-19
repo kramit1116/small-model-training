@@ -32,7 +32,10 @@ PREFIX = ""  # set per run when a job has several configs, so steps.json keeps t
 def sh(name: str, *cmd: str, cwd: Path | None = None, check: bool = True) -> str:
     print("+", " ".join(cmd), flush=True)
     t0 = time.time()
-    done = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
+    try:
+        done = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
+    except FileNotFoundError as e:  # e.g. nvidia-smi on a CPU machine
+        done = subprocess.CompletedProcess(cmd, 127, "", str(e))
     print(done.stdout[-3000:], done.stderr[-3000:], flush=True)
     steps[PREFIX + name] = {"exit": done.returncode, "seconds": round(time.time() - t0, 1)}
     (OUT / "steps.json").write_text(json.dumps(steps, indent=2))
@@ -57,6 +60,10 @@ wanted = ("torch", "transformers", "peft", "trl", "datasets", "accelerate")
 (OUT / "versions.json").write_text(
     json.dumps({p["name"]: p["version"] for p in json.loads(versions) if p["name"].lower() in wanted}, indent=2)
 )
+hardware = sh(  # GPU name, driver, CUDA (R1: a result without its hardware cannot be compared); empty without a GPU
+    "hardware", "nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader", check=False
+)
+(OUT / "hardware.json").write_text(json.dumps({"gpu": hardware.strip().splitlines()}, indent=2))
 src = next(iter(glob.glob(str(INPUT / "**" / "train.jsonl"), recursive=True))).rsplit("/", 1)[0]
 data = Path(src)
 expected = json.loads((repo / "results" / "data_report.json").read_text())["file_sha256"]
