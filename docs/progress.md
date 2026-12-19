@@ -211,3 +211,13 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
 ## CI green, handed to review (2026-12-19)
 - CI run 50459625915 on claude/ci at 6bf4b69 passed (make check: ruff, mypy, 57 fast tests). Three slow tests (full test split, about 5 min) run with `make test-all`, not in CI.
 - DPO round 3 is a negative single-seed result. Seeds 2 and 3 of DPO were not run. Next: review stage.
+
+## Review fixes (2026-12-19)
+- R1: README rewritten: same-seed difference disclosed (no longer called seed noise), paired bootstrap of every SFT run against few-shot saved in `results/paired_vs_fewshot_test_2026-12-19/`; kernel runs now write `hardware.json`. Cause still unknown; not resolved without a GPU run.
+- R2: prompt difference disclosed in the README; running adapters with the few-shot prompt not done (needs GPU).
+- R3: rules row, time and cost table (`scripts/cost_report.py`), "Not done" list and design.md section 11 added. Large-model comparison, release and demo remain undone and are stated.
+- R4: slow baseline test filters to digital records; passes with Tesseract (3 min).
+- R5: DPO digest guard and finite check before saving; tests in `tests/test_dpo_guard.py`.
+- R6: `train_speed.json` written by `smt.train_sft` from the closing log entry; old folders keep `[]`.
+- R7: README nits fixed.
+- Next: recheck.
