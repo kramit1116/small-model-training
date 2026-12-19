@@ -205,7 +205,7 @@ Both need a key or the Kaggle GPU, which the build session does not have. The co
 | What | How it runs | Result |
 |---|---|---|
 | A large prompted model (Claude) on the 150 test invoices, with the few-shot base model's prompt and examples | `scripts/claude_job.sh` as an `anthropic` job (`src/smt/claude_eval.py`, cost guard, at most 3 USD) | pending |
-| Is generation from one adapter deterministic, and does the schema system prompt help the adapter? (the same-seed difference and the prompt difference above) | Kaggle `kaggle/run/job-check.json`: one SFT r16 seed 1 training, test generated three times (plain prompt twice, schema prompt once), hardware recorded | pending |
+| Is generation from one adapter deterministic, and does the schema system prompt help the adapter? (the same-seed difference and the prompt difference above) | Kaggle `kaggle/run/job.json` (submitted as the check run): one SFT r16 seed 1 training, test generated three times (plain prompt twice, schema prompt once), hardware recorded | pending |
 
 ## Not done
 

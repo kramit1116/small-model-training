@@ -223,6 +223,6 @@ Status at the end of the build stage, against section 7:
 | M7 | demo done (`smt.demo`, rules reader by default, model and adapter by flag); merging, GGUF, model card and CPU latency need the adapter, which is kept out of git and which the GPU kernel did not save: with the owner |
 | M8 | README with tables, CI and demo output (`docs/demo-output.txt`) done; no chart |
 | Claude comparison | pending for the measure stage: `smt.claude_eval` and `scripts/claude_job.sh` are written and tested against a fake API (the script reads the test split in full and checks its hash, and reads only the 3 few-shot examples of the train split with `smt.build_job_data`, because reading all 4,000 train invoices takes over an hour and exceeds the job limit; a test shows the examples equal the ones picked from a full build; the script stops before any API call if the test hash differs); the first version of this note said the lead runs it, but there is no lead between runs |
-| R1/R2 checks | pending: `kaggle/run/job-check.json` regenerates test twice with the plain prompt and once with the schema prompt from one trained adapter |
+| R1/R2 checks | pending: `kaggle/run/job.json` (submitted as the check run) regenerates test twice with the plain prompt and once with the schema prompt from one trained adapter |
 
 These are listed in the README under "Pending", "Not done" and "Needs the owner" so the repo does not read as complete.

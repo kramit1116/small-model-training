@@ -1,7 +1,0 @@
-{
-  "config": "configs/sft-r16-n2000-s1.yaml",
-  "splits": ["test"],
-  "limit": null,
-  "batch": 8,
-  "checks": ["again", "schema-prompt"]
-}

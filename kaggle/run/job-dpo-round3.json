@@ -1,0 +1,6 @@
+{
+  "config": "configs/sft-dpo-r16-n2000-s1.yaml",
+  "splits": ["dev", "test"],
+  "limit": null,
+  "batch": 8
+}
