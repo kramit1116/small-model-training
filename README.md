@@ -228,7 +228,7 @@ system prompt and 3 examples as the few-shot base model gets 131 of 150 test inv
 and line F1 0.978; 2 answers were not valid output. It is one run at the API default temperature, so repeating it may move the numbers a little. It cost 1.90 USD
 for the 150 invoices (617,541 input and 66,396 output tokens at 2 and 10 USD per million, the price page of 2026-12-19), about 12.7 USD per 1,000 invoices, against
 an assumed 0.28 USD for the adapter on a rented T4 (an assumption, see above). On the unseen layouts the large prompted model is far ahead of every
-fine-tuned adapter and of the prompted 0.8B base model; the fine-tuned models do not beat it, which answers the brief's question for this task: no. The model
+fine-tuned adapter and of the prompted 0.8B base model; the fine-tuned models do not beat it, which answers this repo's question for this task: no. The model
 id and prices are those of the day; the model may change behind an alias, so this is a dated measurement.
 
 ## Check run (2026-12-19)
@@ -244,10 +244,6 @@ One more SFT r16 seed 1 training (same config and data hashes, `data_hash_check.
   against 0.80 and 0.95). The adapter was trained with the plain prompt, so this is out of distribution for it; one run, no claim beyond that it is not a clear improvement.
 - Training took 4,627 s for 250 steps (`train_speed.json`).
 
-## Runs added in the measure stage
-
-The Claude comparison (`scripts/claude_job.sh`, an `anthropic` job) and the Kaggle check run were both done on 2026-12-19; results are in the sections above.
-
 ## Not done
 
 - No prompted 2B model, and no 3-seed DPO ablation (each seed is about 4.5 GPU hours): the 0.8B few-shot row answers the prompted-small question and the
@@ -256,17 +252,12 @@ The Claude comparison (`scripts/claude_job.sh`, an `anthropic` job) and the Kagg
 - DPO: one run of one seed; the SFT-only against SFT+DPO ablation is that single comparison.
 - The same-seed difference above has no explanation yet. The check run ruled out nondeterministic generation but not nondeterministic training (see "Check run").
 
-## Needs the owner
-
-- Merged and quantized weights and the model card on the Hugging Face hub (the brief says the owner uploads it). The adapter is not saved by the Kaggle kernel
-  into the repo; the check run trained one but `kaggle/run/run.py` does not keep it as an output, so it would need a dataset output.
-
 ## Limitations
 
 - Synthetic invoices from one generator with a fixed list of suppliers: supplier names and GSTINs repeat across splits (the unseen-identity
   variant exists to show this).
 - One training run per table row; three seeds exist only for r16 with 2,000 invoices. Preference tuning: round 1 was a no-op (bug), round 2 crashed, round 3 is a single run (one seed) and DPO did not help.
 - Test layouts differ from training layouts by design; the failures there are the main finding so far.
-- No model is released. The one-command demo (`make demo`) runs the rules reader; running the fine-tuned model needs an adapter you train yourself.
+- No model is released: no merged or quantized weights and no model card. `kaggle/run/run.py` does not keep the trained adapter as an output. The one-command demo (`make demo`) runs the rules reader; running the fine-tuned model needs an adapter you train yourself.
 
 MIT licence, Amit Kumar Verma.
