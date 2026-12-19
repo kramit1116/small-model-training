@@ -40,3 +40,11 @@ def test_dpo_directory_refuses_changed_settings_or_pairs(tmp_path):
     pairs.write_text('{"a": 2}\n')
     with pytest.raises(ConfigChanged):
         guard_dpo_dir(out, dpo_digest(_cfg(), pairs))
+
+
+def test_final_speed_takes_the_trainers_closing_entry():
+    from smt.train_sft import final_speed
+
+    hist = [{"step": 1, "loss": 1.0}, {"step": 2, "train_runtime": 12.5, "train_samples_per_second": 3.0}]
+    assert final_speed(hist) == [hist[1]]
+    assert final_speed(hist[:1]) == []

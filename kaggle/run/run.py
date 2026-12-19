@@ -92,8 +92,7 @@ def run_one(config_file: str) -> None:
         sh("train", py, "-m", "smt.train_sft", "--config", str(cfg_path), "--data", str(data), cwd=repo)
         for f in ("length_report.json", "loss_curve.json", "manifest.json", "config.yaml"):
             shutil.copy(rd / f, out / f)
-        logs = json.loads(sorted(rd.glob("checkpoint-*/trainer_state.json"))[-1].read_text())["log_history"]
-        (out / "train_speed.json").write_text(json.dumps([h for h in logs if "train_runtime" in h][-1:], indent=2))
+        (out / "train_speed.json").write_text((rd / "train_speed.json").read_text())
     DPO = cfg.get("kind") == "sft+dpo"
     if DPO:
         # Preference tuning: sample answers from the SFT adapter on the first training invoices, build pairs, train DPO

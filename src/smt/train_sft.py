@@ -95,6 +95,11 @@ def git_commit() -> str:
         return "unknown"
 
 
+def final_speed(log_history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The trainer's closing log entry, which holds train_runtime and samples per second (empty if there is none)."""
+    return [h for h in log_history if "train_runtime" in h][-1:]
+
+
 def train(cfg: RunCfg, data_dir: Path, tiny: bool = False, max_steps: int | None = None) -> Path:
     import torch
     from datasets import Dataset
@@ -155,6 +160,7 @@ def train(cfg: RunCfg, data_dir: Path, tiny: bool = False, max_steps: int | None
     trainer.save_model(str(run_dir / "adapter"))
     history = [h for h in trainer.state.log_history if "loss" in h]
     (run_dir / "loss_curve.json").write_text(json.dumps([{"step": h["step"], "loss": h["loss"]} for h in history]))
+    (run_dir / "train_speed.json").write_text(json.dumps(final_speed(trainer.state.log_history), indent=2))
     return run_dir
 
 
