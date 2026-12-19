@@ -1,0 +1,66 @@
+{
+  "clone": {
+    "exit": 0,
+    "seconds": 1.1
+  },
+  "install": {
+    "exit": 0,
+    "seconds": 13.4
+  },
+  "drop-torchao": {
+    "exit": 0,
+    "seconds": 0.9
+  },
+  "versions": {
+    "exit": 0,
+    "seconds": 1.0
+  },
+  "train": {
+    "exit": 0,
+    "seconds": 4934.8
+  },
+  "dpo-sample": {
+    "exit": 0,
+    "seconds": 3874.3
+  },
+  "dpo-pairs": {
+    "exit": 0,
+    "seconds": 6.8
+  },
+  "dpo-train": {
+    "exit": 0,
+    "seconds": 385.2
+  },
+  "generate-sft-dev": {
+    "exit": 0,
+    "seconds": 944.2
+  },
+  "score-sft-dev": {
+    "exit": 0,
+    "seconds": 1.3
+  },
+  "generate-dpo-dev": {
+    "exit": 0,
+    "seconds": 968.8
+  },
+  "score-dpo-dev": {
+    "exit": 0,
+    "seconds": 1.4
+  },
+  "generate-sft-test": {
+    "exit": 0,
+    "seconds": 478.7
+  },
+  "score-sft-test": {
+    "exit": 0,
+    "seconds": 1.0
+  },
+  "generate-dpo-test": {
+    "exit": 0,
+    "seconds": 496.4
+  },
+  "score-dpo-test": {
+    "exit": 0,
+    "seconds": 1.0
+  }
+}

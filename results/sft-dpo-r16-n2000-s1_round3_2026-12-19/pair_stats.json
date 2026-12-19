@@ -1,0 +1,9 @@
+{
+  "invoices": 300,
+  "without_samples": 0,
+  "all_samples_correct": 205,
+  "pairs_available": 65,
+  "pairs_used": 65,
+  "on_policy_share": 0.4308,
+  "invalid_rejected_share": 0.2154
+}
