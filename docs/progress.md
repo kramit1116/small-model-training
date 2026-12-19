@@ -202,3 +202,8 @@ From `results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl` and `score_test.js
 - Round 2 (job -27, collected on -28): SFT, sampling and pairs ran (62 pairs, 43.6% on-policy), DPO then crashed with a bf16 GEMM error on the T4 (TRL 1.20 enables bf16 when fp16 is off). Raw in `results/sft-dpo-r16-n2000-s1_round2_failed_2026-12-18/`.
 - Fixed with `bf16=False` plus a regression test; 68 tests pass. Whole run repeats (about 4.5 h).
 - Next: collect round 3, README rows, CI on claude/ci, interview notes, stage review.
+
+## DPO round 3 collected (2026-12-19)
+- Kernel smt-run (job -34, collected on -35). 65 pairs, 43.1% on-policy, DPO 9 steps, grad_norm finite, loss 0.693 to 0.569. Raw in `results/sft-dpo-r16-n2000-s1_round3_2026-12-19/`.
+- Result: DPO worse than SFT. Dev 238 vs 244 of 300; test valid 85.3% vs 99.3%, mean field accuracy 0.790 vs 0.888, fully correct 18 vs 20 of 150. Reported plainly in the README.
+- Next: CI on claude/ci, interview notes (DPO answers) in the control repo, stage review.
