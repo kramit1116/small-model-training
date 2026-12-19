@@ -1,0 +1,50 @@
+{
+  "clone": {
+    "exit": 0,
+    "seconds": 1.6
+  },
+  "install": {
+    "exit": 0,
+    "seconds": 11.6
+  },
+  "drop-torchao": {
+    "exit": 0,
+    "seconds": 0.9
+  },
+  "versions": {
+    "exit": 0,
+    "seconds": 0.9
+  },
+  "hardware": {
+    "exit": 0,
+    "seconds": 0.0
+  },
+  "train": {
+    "exit": 0,
+    "seconds": 4712.0
+  },
+  "generate-test": {
+    "exit": 0,
+    "seconds": 461.5
+  },
+  "score-test": {
+    "exit": 0,
+    "seconds": 0.9
+  },
+  "generate-again-test": {
+    "exit": 0,
+    "seconds": 451.3
+  },
+  "score-again-test": {
+    "exit": 0,
+    "seconds": 0.9
+  },
+  "generate-schemaprompt-test": {
+    "exit": 0,
+    "seconds": 479.3
+  },
+  "score-schemaprompt-test": {
+    "exit": 0,
+    "seconds": 0.9
+  }
+}
