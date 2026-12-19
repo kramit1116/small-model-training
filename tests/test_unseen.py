@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from invoice_audit.gst.gstin import check_gstin
 from invoice_audit.synth.dataset import Plan
 
@@ -51,6 +52,7 @@ def test_record_is_left_alone_when_the_name_is_not_in_the_prompt() -> None:
     assert unseen.unseen_identity(r) == (r, False)
 
 
+@pytest.mark.slow
 def test_build_data_writes_the_unseen_test_file_and_overlap_counts(tmp_path: Path) -> None:
     import subprocess
     import sys

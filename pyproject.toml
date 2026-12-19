@@ -26,6 +26,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: builds the full test split (minutes); run with make test-all"]
 pythonpath = ["vendor/invoice_audit_src"]
 
 [tool.ruff]

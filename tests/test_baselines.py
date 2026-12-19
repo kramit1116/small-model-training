@@ -16,6 +16,7 @@ def test_digital(tmp_path_factory: pytest.TempPathFactory) -> list[data.Record]:
     return list(data.build_records(PLANS["test"], tmp_path_factory.mktemp("w")))
 
 
+@pytest.mark.slow
 def test_rules_baseline_equals_the_agents_digital_test_result(test_digital: list[data.Record]) -> None:
     ref = json.loads((HERE / "vendor/invoice_audit/test-rules-digital.json").read_text())["digital"]
     assert len(test_digital) == ref["invoices"] == 95  # the scans are skipped without Tesseract
@@ -26,6 +27,7 @@ def test_rules_baseline_equals_the_agents_digital_test_result(test_digital: list
     assert s.line_f1 == ref["line_items"]["f1"]
 
 
+@pytest.mark.slow
 def test_score_run_writes_paired_difference_against_a_baseline(test_digital: list[data.Record], tmp_path: Path) -> None:
     recs = test_digital[:12]
     rules = score.run(recs, baselines.rules_answers(recs), "rules")

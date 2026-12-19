@@ -75,7 +75,8 @@ How to read this:
 
 ```
 pip install -e '.[dev,data]'      # needs tesseract for the scanned-page path
-make check                        # ruff, mypy, pytest (CPU, a tiny random model stands in for Qwen)
+make check                        # ruff, mypy, fast pytest (CPU, a tiny random model stands in for Qwen)
+make test-all                     # adds the two slow tests that build the full test split (about 5 minutes)
 python -m smt.score --records <test_records.jsonl> --answers results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl \
     --name sft --out /tmp/score_test.json
 ```
