@@ -1,4 +1,4 @@
-.PHONY: install lint type test test-all check
+.PHONY: install lint type test test-all check demo
 install:
 	pip install -e '.[dev,data]'
 lint:
@@ -10,3 +10,5 @@ test:
 test-all:
 	pytest -q
 check: lint type test
+demo:
+	python -m smt.demo --sample

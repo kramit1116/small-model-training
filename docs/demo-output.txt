@@ -1,0 +1,37 @@
+$ python -m smt.demo --sample
+{
+  "file": "demo-0001.pdf",
+  "reader": "rules (no model)",
+  "valid": true,
+  "fields": {
+    "supplier_name": "Tapti Battery House",
+    "supplier_gstin": "24ZZZPT8812C1Z5",
+    "buyer_name": "Tungabhadra Panelcraft Private Limited",
+    "buyer_gstin": "29ZZZCT4107K1ZH",
+    "invoice_number": "TBH001140",
+    "invoice_date": "14-Jul-25",
+    "po_number": "TPL/PO/25-26/0533",
+    "place_of_supply": "Karnataka",
+    "lines": [
+      {
+        "description": "Battery charger 12 V 10 A",
+        "hsn": "85044030",
+        "quantity": "5",
+        "unit": "Nos",
+        "unit_price": "2,175.00",
+        "taxable_value": "10,875.00",
+        "gst_rate": null
+      }
+    ],
+    "taxable_total": null,
+    "round_off": "0.50",
+    "grand_total": "Rs. 12,833.00",
+    "taxes": [
+      {
+        "kind": "IGST",
+        "rate": "18%",
+        "amount": "1,957.50"
+      }
+    ]
+  }
+}
