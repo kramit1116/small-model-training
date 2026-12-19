@@ -4,7 +4,7 @@ When does a small fine-tuned model beat a large prompted one? This repo fine-tun
 invoices into a fixed JSON schema, and measures it honestly on layouts it has never seen. The data is synthetic and generated
 by the generator of the sibling project `invoice-audit-agent`.
 
-**Status: measured, with two runs pending (see "Pending") and gaps stated under "Not done". On unseen layouts the fine-tuned model is at best level with a prompted base model, and
+**Status: measured, with one run pending (see "Pending", the Kaggle check run) and gaps stated under "Not done". On unseen layouts the fine-tuned model is at best level with a prompted base model, and
 that result depends on a run-to-run difference that is not explained (see "The same configuration gave very different test results").**
 
 ## Results so far
@@ -18,6 +18,7 @@ Data is synthetic. Table rows are one training run each (seed 1) unless the seed
 | Base model, zero-shot | test (2 unseen layouts) | 150 | 0% | 0 | 0 |
 | Base model, few-shot (3 examples + schema in prompt) | dev, first 100 of 300 | 100 | 99% | 51.0% (41 to 61) | 0.927 |
 | Base model, few-shot (3 examples + schema in prompt) | test (2 unseen layouts) | 150 | 99.3% | 12.7% (7 to 19) | 0.863 |
+| Claude Sonnet 5.5, few-shot (same prompt and examples), no training | test (2 unseen layouts) | 150 | 98.7% | 87.3% (82 to 92) | 0.978 |
 | Rules reader of `invoice-audit-agent` (no model) | test (2 unseen layouts) | 150 | 100% | 0% (0 to 0) | 0.0 |
 | SFT, LoRA r16, 2,000 invoices, 2 epochs | dev (layout `banner`, not trained on) | 300 | 100% | 79.7% (75 to 84) | 0.905 |
 | SFT, same adapter | test (2 unseen layouts) | 150 | 46.7% | 5.3% (2 to 9) | 0.593 |
@@ -198,13 +199,21 @@ different batch sizes, so how much of the gap is the prompt and how much is the 
 (an assumption: the runs used free Kaggle quota) training one SFT run is about 0.46 USD and 1,000 invoices cost about 0.28 USD to read. CPU latency and a
 quantized model were not measured.
 
+Large-model row (`results/claude_sonnet-5-5_fewshot3_test_2026-12-19/`: answers, `score_test.json`, `usage.json`, `run.json`): Claude Sonnet 5.5 with the same
+system prompt and 3 examples as the few-shot base model gets 131 of 150 test invoices fully correct (87.3%, 82 to 92), mean field accuracy 0.980 (0.959 to 0.994)
+and line F1 0.978; 2 answers were not valid output. It is one run at the API default temperature, so repeating it may move the numbers a little. It cost 1.90 USD
+for the 150 invoices (617,541 input and 66,396 output tokens at 2 and 10 USD per million, the price page of 2026-12-19), about 12.7 USD per 1,000 invoices, against
+an assumed 0.28 USD for the adapter on a rented T4 (an assumption, see above). On the unseen layouts the large prompted model is far ahead of every
+fine-tuned adapter and of the prompted 0.8B base model; the fine-tuned models do not beat it, which answers the brief's question for this task: no. The model
+id and prices are those of the day; the model may change behind an alias, so this is a dated measurement.
+
 ## Pending (prepared, run by the measure stage)
 
 Both need a key or the Kaggle GPU, which the build session does not have. The code is written and tested on CPU; no number for them exists yet.
 
 | What | How it runs | Result |
 |---|---|---|
-| A large prompted model (Claude) on the 150 test invoices, with the few-shot base model's prompt and examples | `scripts/claude_job.sh` as an `anthropic` job (`src/smt/claude_eval.py`, cost guard, at most 3 USD) | pending |
+| A large prompted model (Claude Sonnet 5.5) on the 150 test invoices, with the few-shot base model's prompt and examples | `scripts/claude_job.sh` as an `anthropic` job | done 2026-12-19, see the table above and the paragraph below |
 | Is generation from one adapter deterministic, and does the schema system prompt help the adapter? (the same-seed difference and the prompt difference above) | Kaggle `kaggle/run/job.json` (submitted as the check run): one SFT r16 seed 1 training, test generated three times (plain prompt twice, schema prompt once), hardware recorded | pending |
 
 ## Not done
