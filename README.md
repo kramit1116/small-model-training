@@ -4,7 +4,7 @@ When does a small fine-tuned model beat a large prompted one? This repo fine-tun
 invoices into a fixed JSON schema, and measures it honestly on layouts it has never seen. The data is synthetic and generated
 by the generator of the sibling project `invoice-audit-agent`.
 
-**Status: measured, with one run pending (see "Pending", the Kaggle check run) and gaps stated under "Not done". On unseen layouts the fine-tuned model is at best level with a prompted base model, and
+**Status: measured, with gaps stated under "Not done". On unseen layouts the fine-tuned model is at best level with a prompted base model, and
 that result depends on a run-to-run difference that is not explained (see "The same configuration gave very different test results").**
 
 ## Results so far
@@ -128,6 +128,7 @@ config, the same package versions, the same data hash and loss curves equal to f
 | 12-15 | 46.7% | 8/150 | 0.428 |
 | 12-17 SFT half of round 1 | 100% | 20/150 | 0.893 |
 | 12-19 SFT half of round 3 | 99.3% | 20/150 | 0.888 |
+| 12-19 check run (below) | 87.3% | 21/150 | 0.784 |
 
 Only 4 of 150 test answers of the 12-15 run equal the round-3 answers, while round 1 and round 3 share 104 of 150. In the 12-15 run 61 of 75 `letterhead`
 answers contain `"kind":"Integrated Tax"`; in round 3 none do. This is the same seed, so the earlier text calling it "seed noise" was wrong: it is run-to-run
@@ -207,14 +208,27 @@ an assumed 0.28 USD for the adapter on a rented T4 (an assumption, see above). O
 fine-tuned adapter and of the prompted 0.8B base model; the fine-tuned models do not beat it, which answers the brief's question for this task: no. The model
 id and prices are those of the day; the model may change behind an alias, so this is a dated measurement.
 
+## Check run (2026-12-19)
+
+One more SFT r16 seed 1 training (same config and data hashes, `data_hash_check.json` equal) on Kaggle, hardware recorded as two Tesla T4, then the test split generated three times from that one adapter
+(`results/sft-r16-n2000-s1_check_run_2026-12-19/`).
+
+- Generation is deterministic: the plain-prompt answers of the two generations are byte-identical (`cmp` equal, same score). So the same-seed differences come from training
+  (or the environment), not from sampling noise at generation time. Which one was not isolated; this is a fourth seed-1 training and it again differs from the others
+  (test valid 87.3%, 21/150 fully correct, mean field accuracy 0.784, 0.733 to 0.832).
+- Prompt: with the schema system prompt (the one the few-shot base model gets) the same adapter gives 100% valid output, mean field accuracy 0.830 (0.814 to 0.845) but only
+  13/150 fully correct, against 21/150 with the plain prompt. It fixes some fields (supplier name, place of supply, round off) and breaks others (cgst_rate 0.11, igst_rate 0.03
+  against 0.80 and 0.95). The adapter was trained with the plain prompt, so this is out of distribution for it; one run, no claim beyond that it is not a clear improvement.
+- Training took 4,627 s for 250 steps (`train_speed.json`).
+
 ## Pending (prepared, run by the measure stage)
 
-Both need a key or the Kaggle GPU, which the build session does not have. The code is written and tested on CPU; no number for them exists yet.
+Nothing is pending: both runs below are done.
 
 | What | How it runs | Result |
 |---|---|---|
 | A large prompted model (Claude Sonnet 5.5) on the 150 test invoices, with the few-shot base model's prompt and examples | `scripts/claude_job.sh` as an `anthropic` job | done 2026-12-19, see the table above and the paragraph below |
-| Is generation from one adapter deterministic, and does the schema system prompt help the adapter? (the same-seed difference and the prompt difference above) | Kaggle `kaggle/run/job.json` (submitted as the check run): one SFT r16 seed 1 training, test generated three times (plain prompt twice, schema prompt once), hardware recorded | pending |
+| Is generation from one adapter deterministic, and does the schema system prompt help the adapter? | Kaggle check run `results/sft-r16-n2000-s1_check_run_2026-12-19/` (one SFT r16 seed 1 training on 2 T4s, test generated three times) | done 2026-12-19, see "Check run" below |
 
 ## Not done
 
@@ -222,12 +236,12 @@ Both need a key or the Kaggle GPU, which the build session does not have. The co
   Kaggle quota went to the rank, size, seed and DPO runs.
 - Latency was measured on a T4 only, not on a CPU, and no model is quantized.
 - DPO: one run of one seed; the SFT-only against SFT+DPO ablation is that single comparison.
-- The same-seed difference above has no explanation yet (the check above is pending).
+- The same-seed difference above has no explanation yet. The check run ruled out nondeterministic generation but not nondeterministic training (see "Check run").
 
 ## Needs the owner
 
 - Merged and quantized weights and the model card on the Hugging Face hub (the brief says the owner uploads it). The adapter is not saved by the Kaggle kernel
-  into the repo; the pending check run trains one, and `kaggle/run/run.py` would need a dataset output to keep it.
+  into the repo; the check run trained one but `kaggle/run/run.py` does not keep it as an output, so it would need a dataset output.
 
 ## Limitations
 
