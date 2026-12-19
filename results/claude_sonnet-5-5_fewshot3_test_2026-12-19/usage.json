@@ -1,0 +1,14 @@
+{
+  "model": "claude-sonnet-5-5",
+  "fewshot": 3,
+  "invoices_asked": 150,
+  "invoices_answered": 150,
+  "stopped_at_limit": false,
+  "input_tokens": 617541,
+  "output_tokens": 66396,
+  "usd_in_per_mtok": 2.0,
+  "usd_out_per_mtok": 10.0,
+  "spent_usd": 1.899,
+  "estimate_usd": 1.7302,
+  "max_usd": 3.0
+}

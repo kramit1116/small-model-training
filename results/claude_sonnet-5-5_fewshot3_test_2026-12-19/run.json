@@ -1,0 +1,1 @@
+{"date":"2026-12-19","job":"control repo job anthropic (GitHub Actions runner, ubuntu, CPU)","command":"bash scripts/claude_job.sh claude-sonnet-5-5 2 10 3","repo_commit":"7e38209","test_sha256_checked":"57ce1e34df816c87ca2df6108982f2422df3dae068568eacbb013473c45cc01a","prices_usd_per_mtok":"2 in, 10 out, from platform.claude.com pricing page 2026-12-19"}
