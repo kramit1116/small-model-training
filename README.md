@@ -4,8 +4,8 @@ When does a small fine-tuned model beat a large prompted one? This repo fine-tun
 invoices into a fixed JSON schema, and measures it honestly on layouts it has never seen. The data is synthetic and generated
 by the generator of the sibling project `invoice-audit-agent`.
 
-**Status: work in progress. The first results are bad on unseen layouts and are reported as they are.** Rank, data-size and seed runs are in;
-preference tuning and the quantized release are not done.
+**Status: measured, with gaps stated under "Not done". On unseen layouts the fine-tuned model is at best level with a prompted base model, and
+that result depends on a run-to-run difference that is not explained (see "The same configuration gave very different test results").**
 
 ## Results so far
 
@@ -27,8 +27,12 @@ Data is synthetic. Table rows are one training run each (seed 1) unless the seed
 | SFT, LoRA r32 | test (2 unseen layouts) | 150 | 46.0% | 0% (0 to 0) | 0.589 |
 | SFT, LoRA r16, 500 invoices, otherwise as r16 | dev (layout `banner`) | 300 | 76.3% | 60.7% (55.0 to 66.0) | 0.767 |
 | SFT, 500 invoices | test (2 unseen layouts) | 150 | 14.0% | 0% (0 to 0) | 0.0 |
+| Rules reader of `invoice-audit-agent` (no model) | test (2 unseen layouts) | 150 | 100% | 0% (0 to 0) | 0.0 |
 | SFT, LoRA r16, 1,000 invoices, otherwise as r16 | dev (layout `banner`) | 300 | 100% | 75.0% (70.0 to 79.7) | 0.904 |
 | SFT, 1,000 invoices | test (2 unseen layouts) | 150 | 52.7% | 0.7% (0 to 2.0) | 0.052 |
+
+The rules row is `results/rules_test_2026-12-19.json` (`python -m smt.score --rules`): the agent's regex reader returns a well-formed answer for every invoice
+and gets no invoice fully right on these layouts; its mean field accuracy is 0.204 (0.186 to 0.222), against 0.862 for few-shot. It is a floor, not a competitor.
 
 Rank ablation (`results/sft-r8-n2000-s1_2026-12-15/`, `results/sft-r32-n2000-s1_2026-12-15/`; same 2,000 invoices, schedule and seed 1 as r16, one run
 each): on dev the three ranks are within about 9 points of each other (70.7%, 79.7%, 78.3% fully correct for r8, r16, r32), with r8 lowest. On the unseen test
@@ -52,11 +56,13 @@ How to read this:
   output 99% and is better than the fine-tuned adapter on the unseen test layouts (12.7% against 5.3% fully correct, and 99% against
   46.7% valid), while the adapter is better on dev (79.7% against 51.0%; the few-shot dev rows are only the first 100 invoices, so
   the two dev rows are not on identical invoices). The few-shot model never fills the tax rate fields (`cgst_rate`, `igst_rate`,
-  `line.gst_rate` are 0% on dev: it answers `null`), and on test `round_off` is right in 19.5% and `grand_total` in 54.7%. So on this
-  task, with this small training set, the honest answer so far is that the fine-tuned model does not beat a prompted base model on new
-  layouts. The base model is the same 0.8B model; a large prompted model has not been run.
+  `line.gst_rate` are 0% on dev: it answers `null`), and on test `round_off` is right in 19.5% and `grand_total` in 54.7%. The few-shot
+  system prompt also states the schema and says `kind` is exactly CGST, SGST or IGST whatever label the page prints; the SFT adapters were run with the
+  agent's plain system prompt, which says nothing about it. So the few-shot and SFT test rows are **not the same prompt**, and the rule in the
+  few-shot prompt is the one that fixes the SFT model's main failure below. Running the adapters with the few-shot system prompt (generation only)
+  was not done; it would remove this confound. The base model is the same 0.8B model; a large prompted model has not been run (see "Not done").
 - The fine-tuned model reads a layout it was not trained on well (dev), but the test layouts are the real generalisation check and it
-  mostly fails there. Reasons found in the saved answers (`docs/progress.md`): on the `letterhead` layout it writes the printed tax
+  mostly fails there. Reasons found in the saved answers (`docs/progress.md`; this is the 12-15 run, see the next section): on the `letterhead` layout it writes the printed tax
   label ("Integrated Tax") where the schema wants `IGST`, which the agent's parser rejects (67 of 75 invalid); among answers that are
   valid, the invoice date is wrong in 54 of 70. Only three layouts were in training. Whether constrained decoding or more layouts fix
   this is untested.
@@ -76,7 +82,7 @@ How to read this:
 ```
 pip install -e '.[dev,data]'      # needs tesseract for the scanned-page path
 make check                        # ruff, mypy, fast pytest (CPU, a tiny random model stands in for Qwen)
-make test-all                     # adds the two slow tests that build the full test split (about 5 minutes)
+make test-all                     # adds the three slow tests that build the full test split (about 5 minutes; they pass with and without Tesseract)
 python -m smt.score --records <test_records.jsonl> --answers results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl \
     --name sft --out /tmp/score_test.json
 ```
@@ -88,14 +94,50 @@ same records, only the training seed changes; dev 300, test 150). Mean over 3 se
 | Split | Valid output | Fully correct | Line F1 | Mean field accuracy |
 |---|---|---|---|---|
 | dev (layout `banner`) | 99.9% (99.7 to 100) | 77.7% (74.0 to 79.7) | 0.903 (0.893 to 0.912) | 0.990 (0.989 to 0.993) |
-| test (2 unseen layouts) | 61.4% (46.7 to 76.7) | 3.3% (0 to 5.3) | 0.651 (0.589 to 0.770) | 0.525 (0.428 to 0.666) |
+| test (2 unseen layouts) | 61.3% (46.7 to 76.7) | 3.3% (0 to 5.3) | 0.651 (0.589 to 0.770) | 0.525 (0.428 to 0.666) |
 
 Per seed, fully correct on dev: 239, 222, 238 of 300; on test: 8, 7, 0 of 150. Three seeds are enough to see the spread, not to put an
 interval on the mean. Dev is stable across seeds; on unseen layouts the seeds differ by up to 30 points in valid output, so the earlier
-single-seed rank and data-size differences on test (a few points) are inside this seed noise and should not be read as effects.
+single-seed rank and data-size differences on test (a few points) are inside this spread and should not be read as effects. (Part of the spread may be the
+same-seed difference described below, not seed variance.)
 
 Training needs `pip install -e '.[train]'` and a GPU; the settings that produced the table are in
 `results/sft-r16-n2000-s1_2026-12-15/config.yaml` and `versions.json`.
+
+## The same configuration gave very different test results
+
+Run 12-15 (the first seed-1 run, in the tables above), the SFT half of the round-1 DPO job (12-17) and the SFT half of round 3 (12-19) have the same SFT
+config, the same package versions, the same data hash and loss curves equal to four decimals (step 250: 0.00294, 0.00298, 0.00299). On test they differ:
+
+| Run (all seed 1) | Valid output | Fully correct | Mean field accuracy |
+|---|---|---|---|
+| 12-15 | 46.7% | 8/150 | 0.428 |
+| 12-17 SFT half of round 1 | 100% | 20/150 | 0.893 |
+| 12-19 SFT half of round 3 | 99.3% | 20/150 | 0.888 |
+
+Only 4 of 150 test answers of the 12-15 run equal the round-3 answers, while round 1 and round 3 share 104 of 150. In the 12-15 run 61 of 75 `letterhead`
+answers contain `"kind":"Integrated Tax"`; in round 3 none do. This is the same seed, so the earlier text calling it "seed noise" was wrong: it is run-to-run
+non-determinism or an environment difference. Cause not found. The result folders of those days do not record the GPU (Kaggle can assign a P100 or a T4; the
+kernel log noted a T4 for the runs in `docs/progress.md`), and nothing was regenerated twice from one adapter. From now on every kernel run writes
+`hardware.json` (GPU name, driver, memory) next to `versions.json`, and `train_speed.json` is fixed (it was `[]` in all older folders; use `steps.json` for
+older training times).
+
+What follows for the conclusions: the three-seed table above (12-15, 12-16 for s2 and s3) may be measuring this unexplained difference as well as seed
+variance, so its test spread is not a clean seed effect. Paired bootstrap against few-shot on the same 150 test invoices
+(`results/paired_vs_fewshot_test_2026-12-19/`, SFT minus few-shot, 95% interval):
+
+| SFT run | Mean field accuracy difference | Fully correct difference |
+|---|---|---|
+| seed 1, 12-15 | -0.434 (-0.515 to -0.353) | -7.3 pts (-14.0 to -0.7) |
+| seed 2, 12-16 | -0.196 (-0.264 to -0.129) | -8.0 pts (-14.7 to -1.3) |
+| seed 3, 12-16 | -0.381 (-0.453 to -0.310) | -12.7 pts (-18.7 to -7.3) |
+| seed 1, 12-17 (round 1 SFT) | +0.031 (+0.013 to +0.049) | +0.7 pts (-6.0 to +7.3) |
+| seed 1, 12-19 (round 3 SFT) | +0.025 (+0.009 to +0.041) | +0.7 pts (-6.0 to +7.3) |
+
+So with the two later runs the adapter is slightly better than few-shot on field accuracy and tied on fully correct (20 against 19 of 150); with the four
+other runs it is clearly worse. Which of these a fresh training run gives is not predictable from what this repo recorded. The supportable statement is: on
+unseen layouts the fine-tuned 0.8B model ranges from clearly worse than to roughly level with a prompted base model, and the range is not explained.
+The few-shot comparison also differs in prompt (see above).
 
 ## Preference tuning, round 1: did nothing
 
@@ -103,7 +145,7 @@ Training needs `pip install -e '.[train]'` and a GPU; the settings that produced
 Only 38 preference pairs came out (231 of 300 invoices were answered correctly in all four samples; on-policy share of the pairs 7.9%).
 DPO logged `grad_norm` nan and loss 0.6931 at every one of its 5 steps: under fp16 no update was applied, so SFT+DPO is the SFT adapter and its answers are byte-identical
 to it (dev 245/300, test 20/150, valid 100% for both). This is not a result about DPO; it is a bug (fixed: fp32 and a check that stops the run on non-finite gradients).
-Side note: retraining SFT with seed 1 gave 20/150 on test here and 8/150 in the earlier seed-1 run, the same spread seen across seeds above.
+Side note: retraining SFT with seed 1 gave 20/150 on test here and 8/150 in the earlier seed-1 run; see the previous section (same seed, unexplained).
 Round 2 crashed (bf16 error on the T4, `results/sft-dpo-r16-n2000-s1_round2_failed_2026-12-18/`); round 3 below is the first real DPO result.
 
 ## Preference tuning, round 3: DPO did not help
@@ -123,8 +165,33 @@ was finite at every step and the loss fell from 0.693 to 0.569, so unlike round 
 On the test layouts DPO lowered valid output by 14 points and mean field accuracy by about 10 points (the intervals do not overlap), and it did not raise the fully-correct
 count. It fixed one field (`line.gst_rate`, 0.31 to 0.78) and broke others (totals, GSTINs, invoice number). On dev it is a small loss. So with 65 pairs and this setting,
 preference tuning on its own mistakes made the model worse on unseen layouts. Not tested: more pairs, lower learning rate, other seeds. Note also that this SFT run
-scored far better on test (valid 99.3%) than the three seeds above (46.7 to 76.7%), which again shows how large the seed noise is on unseen layouts; the SFT vs SFT+DPO
+scored far better on test (valid 99.3%) than the three seeds above (46.7 to 76.7%), which is the same-seed difference described above; the SFT vs SFT+DPO
 comparison is within one session and one seed, so it is a paired but single comparison.
+
+## Time and cost
+
+`results/cost_latency_2026-12-19.json` (from `scripts/cost_report.py`, reading `steps.json` and `generate_stats_test.json` of each run). One Kaggle T4, fp16,
+Hugging Face `generate`, batch 8 (4 for few-shot), 150 test invoices of about 300 generated tokens each. This is batch wall-clock, not a serving benchmark.
+
+| System | Training | Generation per invoice | Generation per 1,000 invoices |
+|---|---|---|---|
+| SFT, r16, 2,000 invoices, 2 epochs | 4,743 s (79 min) | 2.9 s | 2,859 s (48 min) |
+| SFT, r16, 1,000 / 500 invoices | 2,379 s / 1,246 s | 2.9 s | about 2,900 s |
+| DPO on top of SFT (65 pairs) | 385 s, plus 3,874 s sampling answers | 3.2 s | 3,205 s |
+| Few-shot base (3 examples in the prompt, no training) | none | 4.6 s | 4,552 s |
+
+Fine-tuning takes the 3 examples out of the prompt, which cuts generation time by about a third at equal output length. At an assumed 0.35 USD per T4 hour
+(an assumption: the runs used free Kaggle quota) training one SFT run is about 0.46 USD and 1,000 invoices cost about 0.28 USD to read. CPU latency and a
+quantized model were not measured.
+
+## Not done
+
+- No large prompted model (Claude) was run. The brief asks for one; the paid `anthropic` job was not used, so "when does a small fine-tuned model beat a
+  large prompted one" is answered here only against the same 0.8B base model, few-shot.
+- No prompted 2B model, no merged or quantized weights, no model card, no inference demo, no CPU latency. Weights are not in the repo.
+- DPO: one run of one seed; the SFT-only against SFT+DPO ablation is that single comparison.
+- SFT adapters were not evaluated with the few-shot system prompt (see "How to read this").
+- The same-seed difference above has no explanation.
 
 ## Limitations
 
@@ -132,6 +199,6 @@ comparison is within one session and one seed, so it is a paired but single comp
   variant exists to show this).
 - One training run per table row; three seeds exist only for r16 with 2,000 invoices. Preference tuning: round 1 was a no-op (bug), round 2 crashed, round 3 is a single run (one seed) and DPO did not help.
 - Test layouts differ from training layouts by design; the failures there are the main finding so far.
-- No model is released.
+- No model is released and there is no runnable demo; the repo is a training and evaluation harness plus results, and `make check` is the one-command check.
 
 MIT licence, Amit Kumar Verma.
