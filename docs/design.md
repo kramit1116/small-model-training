@@ -203,4 +203,25 @@ can and cannot show.
 
 ## 10. What failed
 
-Nothing yet.
+- fp16 DPO gave nan gradients, so round 1 trained nothing (loss stayed at 0.6931); fixed with fp32 and a check that stops on non-finite gradients.
+- Round 2 crashed with a bf16 GEMM error on the T4 (TRL turns bf16 on when fp16 is off); fixed with `bf16=False` and a test.
+- DPO round 3 worked mechanically and made the model worse on unseen layouts (65 pairs, one seed).
+- The same SFT config and seed gave 8/150 on test in one run and 20/150 in two later runs (README, "The same configuration gave very different test
+  results"). Not explained. The first conclusion drawn from it ("seed noise, the fine-tuned model does not beat few-shot") was wrong in its reasoning.
+- The few-shot baseline got a prompt rule about the tax kind that the SFT runs did not get, which confounds the comparison.
+
+## 11. Milestones dropped or not finished, and why
+
+Status at the end of the build stage, against section 7:
+
+| # | Status |
+|---|---|
+| M0 to M3 | done |
+| M4 | zero-shot and few-shot done; prompted 2B dropped: no time left in the Kaggle quota after the rank, size, seed and DPO runs, and the 0.8B few-shot row already answers the prompted-small question |
+| M5 | one DPO run, one seed (negative); 3 seeds not run (each is about 4.5 GPU hours) |
+| M6 | ablations are in the README tables; `results/ablations.json` and `results/test_main.json` were not written, the per-run `score_*.json` files are the source |
+| M7 | not done: merging, GGUF, model card, demo and CPU latency need the adapter, which is kept out of git; the GPU kernel did not save it |
+| M8 | README with tables and CI done; no chart or demo screenshot, because there is no demo |
+| Claude comparison | not run (paid job, brief says the lead runs it) |
+
+These are listed in the README under "Not done" so the repo does not read as complete.
