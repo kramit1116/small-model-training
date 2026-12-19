@@ -69,6 +69,27 @@ How to read this:
   this is untested.
 - The adapter and weights are not in the repo. The numbers can be recomputed from the answers files with `python -m smt.score`.
 
+## Architecture
+
+What was built and run (boxes marked "not done" are in design.md only):
+
+```
+ invoice-audit-agent generator (vendored, pinned by hash)
+   |
+   v
+ smt.build_data --> train / dev / test JSONL + leakage report      (Kaggle data kernel, needs Tesseract)
+   |
+   v
+ Kaggle T4: SFT (TRL + PEFT LoRA) --> adapter --> smt.generate --> answers_*.jsonl
+   |                          \--> DPO rounds (pairs from own samples)  (no gain, see below)
+   v
+ smt.score (vendored scorer, paired bootstrap) --> results/*/score_*.json --> README tables
+   ^
+   |  baselines: rules reader | base 0.8B few-shot | Claude Sonnet (anthropic job)
+   |  not done: prompted 2B, merged/GGUF release
+ smt.demo: rules reader by default, base model or adapter by flag
+```
+
 ## What is here
 
 - `src/smt/`: data building (`build_data`, `data`, `leakage`, `unseen`), SFT with TRL and PEFT (`train_sft`), generation (`generate`),
@@ -102,6 +123,11 @@ fine-tuned model. The adapter is not in the repo; train one with `kaggle/run` (o
 agent's parser accepts the answer; the exit code is 1 when it does not.
 
 The records file is produced by the data kernel (`kaggle/data-build`), which needs Tesseract and the vendored generator.
+Training needs `pip install -e '.[train]'` and a GPU; the settings that produced the table are in
+`results/sft-r16-n2000-s1_2026-12-15/config.yaml` and `versions.json`.
+
+### Seeds
+
 Seeds (`results/sft-r16-n2000-s1_2026-12-15/`, `results/sft-r16-n2000-s2_2026-12-16/`, `results/sft-r16-n2000-s3_2026-12-16/`; r16, 2,000 invoices,
 same records, only the training seed changes; dev 300, test 150). Mean over 3 seeds, with the lowest and highest seed in brackets:
 
@@ -114,9 +140,6 @@ Per seed, fully correct on dev: 239, 222, 238 of 300; on test: 8, 7, 0 of 150. T
 interval on the mean. Dev is stable across seeds; on unseen layouts the seeds differ by up to 30 points in valid output, so the earlier
 single-seed rank and data-size differences on test (a few points) are inside this spread and should not be read as effects. (Part of the spread may be the
 same-seed difference described below, not seed variance.)
-
-Training needs `pip install -e '.[train]'` and a GPU; the settings that produced the table are in
-`results/sft-r16-n2000-s1_2026-12-15/config.yaml` and `versions.json`.
 
 ## The same configuration gave very different test results
 
@@ -221,14 +244,9 @@ One more SFT r16 seed 1 training (same config and data hashes, `data_hash_check.
   against 0.80 and 0.95). The adapter was trained with the plain prompt, so this is out of distribution for it; one run, no claim beyond that it is not a clear improvement.
 - Training took 4,627 s for 250 steps (`train_speed.json`).
 
-## Pending (prepared, run by the measure stage)
+## Runs added in the measure stage
 
-Nothing is pending: both runs below are done.
-
-| What | How it runs | Result |
-|---|---|---|
-| A large prompted model (Claude Sonnet 5.5) on the 150 test invoices, with the few-shot base model's prompt and examples | `scripts/claude_job.sh` as an `anthropic` job | done 2026-12-19, see the table above and the paragraph below |
-| Is generation from one adapter deterministic, and does the schema system prompt help the adapter? | Kaggle check run `results/sft-r16-n2000-s1_check_run_2026-12-19/` (one SFT r16 seed 1 training on 2 T4s, test generated three times) | done 2026-12-19, see "Check run" below |
+The Claude comparison (`scripts/claude_job.sh`, an `anthropic` job) and the Kaggle check run were both done on 2026-12-19; results are in the sections above.
 
 ## Not done
 
