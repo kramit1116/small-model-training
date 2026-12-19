@@ -2,7 +2,7 @@
 
     python scripts/cost_report.py --usd-per-gpu-hour 0.35 --out results/cost_latency_2026-12-19.json
 
-Everything except the price is read from `steps.json` (seconds per step of the Kaggle run) and `generate_stats_test.json`
+Everything except the price is read from `steps.json` (seconds per step) and `generate_stats_test.json`
 (seconds and tokens for the 150 test invoices) in each folder. Kaggle gives the T4 as free weekly quota, so the dollar
 figure is only an assumption: the rate is an input, not a measurement. Latency is wall-clock for a batch of 8 (4 for the
 few-shot rows) on one T4 in fp16 with Hugging Face generate, not a serving benchmark.
