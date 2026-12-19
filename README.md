@@ -103,13 +103,33 @@ Only 38 preference pairs came out (231 of 300 invoices were answered correctly i
 DPO logged `grad_norm` nan and loss 0.6931 at every one of its 5 steps: under fp16 no update was applied, so SFT+DPO is the SFT adapter and its answers are byte-identical
 to it (dev 245/300, test 20/150, valid 100% for both). This is not a result about DPO; it is a bug (fixed: fp32 and a check that stops the run on non-finite gradients).
 Side note: retraining SFT with seed 1 gave 20/150 on test here and 8/150 in the earlier seed-1 run, the same spread seen across seeds above.
-Round 2 (8 samples, temperature 1.0, fp32) is submitted; its numbers are not in yet.
+Round 2 crashed (bf16 error on the T4, `results/sft-dpo-r16-n2000-s1_round2_failed_2026-12-18/`); round 3 below is the first real DPO result.
+
+## Preference tuning, round 3: DPO did not help
+
+`results/sft-dpo-r16-n2000-s1_round3_2026-12-19/`. One run, one seed, one T4. SFT (r16, 2,000 invoices, seed 1, retrained in the same session), then 8 samples at
+temperature 1.0 for 300 training invoices, then DPO (beta 0.1, lr 5e-5, new LoRA on the merged SFT model, reference = SFT). 205 of 300 invoices were answered correctly in
+all samples; 65 preference pairs came out, 43.1% on-policy (the rejected answer is a real model mistake), 21.5% with an invalid rejected answer. DPO ran 9 steps in 385 s; grad_norm
+was finite at every step and the loss fell from 0.693 to 0.569, so unlike round 1 the weights did change.
+
+| Model | Split | Valid output | Fully correct | Mean field accuracy (95% CI) |
+|---|---|---|---|---|
+| SFT | dev | 100% | 244/300 | 0.9945 (0.9924 to 0.9964) |
+| SFT+DPO | dev | 100% | 238/300 | 0.9937 (0.9914 to 0.9957) |
+| SFT | test (2 unseen layouts) | 99.3% | 20/150 | 0.888 (0.867 to 0.905) |
+| SFT+DPO | test (2 unseen layouts) | 85.3% | 18/150 | 0.790 (0.735 to 0.842) |
+
+On the test layouts DPO lowered valid output by 14 points and mean field accuracy by about 10 points (the intervals do not overlap), and it did not raise the fully-correct
+count. It fixed one field (`line.gst_rate`, 0.31 to 0.78) and broke others (totals, GSTINs, invoice number). On dev it is a small loss. So with 65 pairs and this setting,
+preference tuning on its own mistakes made the model worse on unseen layouts. Not tested: more pairs, lower learning rate, other seeds. Note also that this SFT run
+scored far better on test (valid 99.3%) than the three seeds above (46.7 to 76.7%), which again shows how large the seed noise is on unseen layouts; the SFT vs SFT+DPO
+comparison is within one session and one seed, so it is a paired but single comparison.
 
 ## Limitations
 
 - Synthetic invoices from one generator with a fixed list of suppliers: supplier names and GSTINs repeat across splits (the unseen-identity
   variant exists to show this).
-- One training run per table row; three seeds exist only for r16 with 2,000 invoices. Preference tuning: round 1 was a no-op (bug), round 2 pending.
+- One training run per table row; three seeds exist only for r16 with 2,000 invoices. Preference tuning: round 1 was a no-op (bug), round 2 crashed, round 3 is a single run (one seed) and DPO did not help.
 - Test layouts differ from training layouts by design; the failures there are the main finding so far.
 - No model is released.
 
