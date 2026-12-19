@@ -220,8 +220,9 @@ Status at the end of the build stage, against section 7:
 | M4 | zero-shot and few-shot done; prompted 2B dropped: no time left in the Kaggle quota after the rank, size, seed and DPO runs, and the 0.8B few-shot row already answers the prompted-small question |
 | M5 | one DPO run, one seed (negative); 3 seeds not run (each is about 4.5 GPU hours) |
 | M6 | ablations are in the README tables; `results/ablations.json` and `results/test_main.json` were not written, the per-run `score_*.json` files are the source |
-| M7 | not done: merging, GGUF, model card, demo and CPU latency need the adapter, which is kept out of git; the GPU kernel did not save it |
-| M8 | README with tables and CI done; no chart or demo screenshot, because there is no demo |
-| Claude comparison | not run (paid job, brief says the lead runs it) |
+| M7 | demo done (`smt.demo`, rules reader by default, model and adapter by flag); merging, GGUF, model card and CPU latency need the adapter, which is kept out of git and which the GPU kernel did not save: with the owner |
+| M8 | README with tables, CI and demo output (`docs/demo-output.txt`) done; no chart |
+| Claude comparison | pending for the measure stage: `smt.claude_eval` and `scripts/claude_job.sh` are written and tested against a fake API; the first version of this note said the lead runs it, but there is no lead between runs |
+| R1/R2 checks | pending: `kaggle/run/job-check.json` regenerates test twice with the plain prompt and once with the schema prompt from one trained adapter |
 
-These are listed in the README under "Not done" so the repo does not read as complete.
+These are listed in the README under "Pending", "Not done" and "Needs the owner" so the repo does not read as complete.
