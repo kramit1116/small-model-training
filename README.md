@@ -4,7 +4,7 @@ When does a small fine-tuned model beat a large prompted one? This repo fine-tun
 invoices into a fixed JSON schema, and measures it honestly on layouts it has never seen. The data is synthetic and generated
 by the generator of the sibling project `invoice-audit-agent`.
 
-**Status: measured, with gaps stated under "Not done". On unseen layouts the fine-tuned model is at best level with a prompted base model, and
+**Status: measured, with two runs pending (see "Pending") and gaps stated under "Not done". On unseen layouts the fine-tuned model is at best level with a prompted base model, and
 that result depends on a run-to-run difference that is not explained (see "The same configuration gave very different test results").**
 
 ## Results so far
@@ -18,6 +18,7 @@ Data is synthetic. Table rows are one training run each (seed 1) unless the seed
 | Base model, zero-shot | test (2 unseen layouts) | 150 | 0% | 0 | 0 |
 | Base model, few-shot (3 examples + schema in prompt) | dev, first 100 of 300 | 100 | 99% | 51.0% (41 to 61) | 0.927 |
 | Base model, few-shot (3 examples + schema in prompt) | test (2 unseen layouts) | 150 | 99.3% | 12.7% (7 to 19) | 0.863 |
+| Rules reader of `invoice-audit-agent` (no model) | test (2 unseen layouts) | 150 | 100% | 0% (0 to 0) | 0.0 |
 | SFT, LoRA r16, 2,000 invoices, 2 epochs | dev (layout `banner`, not trained on) | 300 | 100% | 79.7% (75 to 84) | 0.905 |
 | SFT, same adapter | test (2 unseen layouts) | 150 | 46.7% | 5.3% (2 to 9) | 0.593 |
 | SFT, same adapter | test with unseen supplier and buyer identities | 130 | 44.6% | 0.8% (0 to 2) | 0.539 |
@@ -27,7 +28,6 @@ Data is synthetic. Table rows are one training run each (seed 1) unless the seed
 | SFT, LoRA r32 | test (2 unseen layouts) | 150 | 46.0% | 0% (0 to 0) | 0.589 |
 | SFT, LoRA r16, 500 invoices, otherwise as r16 | dev (layout `banner`) | 300 | 76.3% | 60.7% (55.0 to 66.0) | 0.767 |
 | SFT, 500 invoices | test (2 unseen layouts) | 150 | 14.0% | 0% (0 to 0) | 0.0 |
-| Rules reader of `invoice-audit-agent` (no model) | test (2 unseen layouts) | 150 | 100% | 0% (0 to 0) | 0.0 |
 | SFT, LoRA r16, 1,000 invoices, otherwise as r16 | dev (layout `banner`) | 300 | 100% | 75.0% (70.0 to 79.7) | 0.904 |
 | SFT, 1,000 invoices | test (2 unseen layouts) | 150 | 52.7% | 0.7% (0 to 2.0) | 0.052 |
 
@@ -82,10 +82,23 @@ How to read this:
 ```
 pip install -e '.[dev,data]'      # needs tesseract for the scanned-page path
 make check                        # ruff, mypy, fast pytest (CPU, a tiny random model stands in for Qwen)
+make demo                         # reads a generated invoice PDF with the rules reader (no model, no download)
 make test-all                     # adds the three slow tests that build the full test split (about 5 minutes; they pass with and without Tesseract)
 python -m smt.score --records <test_records.jsonl> --answers results/sft-r16-n2000-s1_2026-12-15/answers_test.jsonl \
     --name sft --out /tmp/score_test.json
 ```
+
+Demo (`src/smt/demo.py`, real output in `docs/demo-output.txt`):
+
+```
+python -m smt.demo --sample                   # make a sample invoice PDF, read it with the rules reader, print JSON
+python -m smt.demo invoice.pdf                # any text or scanned invoice PDF (scans need Tesseract)
+python -m smt.demo invoice.pdf --model Qwen/Qwen3.5-0.8B --adapter path/to/adapter [--schema-prompt]
+```
+
+Without `--model` the reader is the rules baseline, which gets no test invoice fully right (see the table), so the default demo shows the interface, not the
+fine-tuned model. The adapter is not in the repo; train one with `kaggle/run` (or use any LoRA folder) and pass it with `--adapter`. The output says whether the
+agent's parser accepts the answer; the exit code is 1 when it does not.
 
 The records file is produced by the data kernel (`kaggle/data-build`), which needs Tesseract and the vendored generator.
 Seeds (`results/sft-r16-n2000-s1_2026-12-15/`, `results/sft-r16-n2000-s2_2026-12-16/`, `results/sft-r16-n2000-s3_2026-12-16/`; r16, 2,000 invoices,
@@ -134,7 +147,7 @@ variance, so its test spread is not a clean seed effect. Paired bootstrap agains
 | seed 1, 12-17 (round 1 SFT) | +0.031 (+0.013 to +0.049) | +0.7 pts (-6.0 to +7.3) |
 | seed 1, 12-19 (round 3 SFT) | +0.025 (+0.009 to +0.041) | +0.7 pts (-6.0 to +7.3) |
 
-So with the two later runs the adapter is slightly better than few-shot on field accuracy and tied on fully correct (20 against 19 of 150); with the four
+So with the two later runs the adapter is slightly better than few-shot on field accuracy and tied on fully correct (20 against 19 of 150); with the three
 other runs it is clearly worse. Which of these a fresh training run gives is not predictable from what this repo recorded. The supportable statement is: on
 unseen layouts the fine-tuned 0.8B model ranges from clearly worse than to roughly level with a prompted base model, and the range is not explained.
 The few-shot comparison also differs in prompt (see above).
@@ -180,18 +193,32 @@ Hugging Face `generate`, batch 8 (4 for few-shot), 150 test invoices of about 30
 | DPO on top of SFT (65 pairs) | 385 s, plus 3,874 s sampling answers | 3.2 s | 3,205 s |
 | Few-shot base (3 examples in the prompt, no training) | none | 4.6 s | 4,552 s |
 
-Fine-tuning takes the 3 examples out of the prompt, which cuts generation time by about a third at equal output length. At an assumed 0.35 USD per T4 hour
+Generation per invoice is 2.9 s for the adapter (batch 8) and 4.6 s for the few-shot base model (batch 4). The few-shot prompt is longer (3 examples), but the two ran at
+different batch sizes, so how much of the gap is the prompt and how much is the batch size was not separated. At an assumed 0.35 USD per T4 hour
 (an assumption: the runs used free Kaggle quota) training one SFT run is about 0.46 USD and 1,000 invoices cost about 0.28 USD to read. CPU latency and a
 quantized model were not measured.
 
+## Pending (prepared, run by the measure stage)
+
+Both need a key or the Kaggle GPU, which the build session does not have. The code is written and tested on CPU; no number for them exists yet.
+
+| What | How it runs | Result |
+|---|---|---|
+| A large prompted model (Claude) on the 150 test invoices, with the few-shot base model's prompt and examples | `scripts/claude_job.sh` as an `anthropic` job (`src/smt/claude_eval.py`, cost guard, at most 3 USD) | pending |
+| Is generation from one adapter deterministic, and does the schema system prompt help the adapter? (the same-seed difference and the prompt difference above) | Kaggle `kaggle/run/job-check.json`: one SFT r16 seed 1 training, test generated three times (plain prompt twice, schema prompt once), hardware recorded | pending |
+
 ## Not done
 
-- No large prompted model (Claude) was run. The brief asks for one; the paid `anthropic` job was not used, so "when does a small fine-tuned model beat a
-  large prompted one" is answered here only against the same 0.8B base model, few-shot.
-- No prompted 2B model, no merged or quantized weights, no model card, no inference demo, no CPU latency. Weights are not in the repo.
+- No prompted 2B model, and no 3-seed DPO ablation (each seed is about 4.5 GPU hours): the 0.8B few-shot row answers the prompted-small question and the
+  Kaggle quota went to the rank, size, seed and DPO runs.
+- Latency was measured on a T4 only, not on a CPU, and no model is quantized.
 - DPO: one run of one seed; the SFT-only against SFT+DPO ablation is that single comparison.
-- SFT adapters were not evaluated with the few-shot system prompt (see "How to read this").
-- The same-seed difference above has no explanation.
+- The same-seed difference above has no explanation yet (the check above is pending).
+
+## Needs the owner
+
+- Merged and quantized weights and the model card on the Hugging Face hub (the brief says the owner uploads it). The adapter is not saved by the Kaggle kernel
+  into the repo; the pending check run trains one, and `kaggle/run/run.py` would need a dataset output to keep it.
 
 ## Limitations
 
@@ -199,6 +226,6 @@ quantized model were not measured.
   variant exists to show this).
 - One training run per table row; three seeds exist only for r16 with 2,000 invoices. Preference tuning: round 1 was a no-op (bug), round 2 crashed, round 3 is a single run (one seed) and DPO did not help.
 - Test layouts differ from training layouts by design; the failures there are the main finding so far.
-- No model is released and there is no runnable demo; the repo is a training and evaluation harness plus results, and `make check` is the one-command check.
+- No model is released. The one-command demo (`make demo`) runs the rules reader; running the fine-tuned model needs an adapter you train yourself.
 
 MIT licence, Amit Kumar Verma.
