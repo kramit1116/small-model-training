@@ -25,8 +25,7 @@ Fixed assumptions:
   well a model learns this generator's world, not real invoices.
 - Training and GPU evaluation run on Kaggle through `jobs/` in the control repo; the large-model comparison runs
   through the `anthropic` job kind, within its 3 USD cap.
-- Nothing is published from these runs. The merged and quantized model, model card and demo are prepared; the
-  owner uploads them.
+- The runs publish nothing themselves. The LoRA adapter of the check run was published afterwards, on 2026-12-20 (section 3.5).
 
 ## 2. The rules that shape everything
 
@@ -61,7 +60,7 @@ Fixed assumptions:
    |   per-field accuracy, fully-correct invoices, valid-output rate, latency, tokens
    v
  results/*.json --> report (tables, intervals) --> README
- release (NOT DONE, left to the owner): merged weights --> GGUF Q4 (llama.cpp) --> re-evaluated --> model card
+ release (NOT DONE; only the LoRA adapter is published): merged weights --> GGUF Q4 (llama.cpp) --> re-evaluated --> model card
 ```
 
 ### 3.1 Data
@@ -127,13 +126,15 @@ GPU budget is planned before the first run from a measured tokens-per-second on 
 Kaggle's weekly quota with room for reruns. If the plan does not fit, the rank ablation runs at the smallest data
 size, and that is stated.
 
-### 3.5 Release (prepared, not published)
+### 3.5 Release (planned; only the adapter was published)
+
+Published on 2026-12-20: the LoRA adapter of the check run, as
+[kramit1116/qwen3.5-0.8b-gst-invoice-lora](https://huggingface.co/kramit1116/qwen3.5-0.8b-gst-invoice-lora). The plan below was not carried out.
 
 Merge the LoRA into the base weights, convert to GGUF and quantize to Q4_K_M with llama.cpp at a pinned tag,
 then evaluate the quantized file on the test set, so the released model's numbers are its own and not the
 unquantized model's. A model card states the data (synthetic), intended use, limits and results. A small demo
-(CLI and a minimal web page) reads an invoice PDF with the model through llama.cpp's server. The files stay in
-the Kaggle output; uploading is a "Needs the owner" step.
+(CLI and a minimal web page) reads an invoice PDF with the model through llama.cpp's server.
 
 ## 4. Choices and rejected options
 
@@ -220,9 +221,9 @@ Status at the end of the build stage, against section 7:
 | M4 | zero-shot and few-shot done; prompted 2B dropped: no time left in the Kaggle quota after the rank, size, seed and DPO runs, and the 0.8B few-shot row already answers the prompted-small question |
 | M5 | one DPO run, one seed (negative); 3 seeds not run (each is about 4.5 GPU hours) |
 | M6 | ablations are in the README tables; `results/ablations.json` and `results/test_main.json` were not written, the per-run `score_*.json` files are the source |
-| M7 | demo done (`smt.demo`, rules reader by default, model and adapter by flag); merging, GGUF, model card and CPU latency need the adapter, which is kept out of git and which the GPU kernel did not save: with the owner |
+| M7 | demo done (`smt.demo`, rules reader by default, model and adapter by flag); the check run's adapter and its model card are on the Hub; merging, GGUF and CPU latency not done |
 | M8 | README with tables, CI and demo output (`docs/demo-output.txt`) done; no chart |
 | Claude comparison | done 2026-12-19 as an `anthropic` job with Claude Sonnet 5.5 (1.90 USD of the 3 USD budget): 87.3% fully correct on the test split, hash of the test file checked against the other systems; the first version of the script rebuilt all 4,000 train invoices and could not fit the job limit, so `smt.build_job_data` reads only the few-shot examples |
-| R1/R2 checks | pending: `kaggle/run/job.json` (submitted as the check run) regenerates test twice with the plain prompt and once with the schema prompt from one trained adapter |
+| R1/R2 checks | done 2026-12-19 (README "Check run"): `kaggle/run/job.json` regenerates test twice with the plain prompt and once with the schema prompt from one trained adapter |
 
-These are listed in the README under "Pending", "Not done" and "Needs the owner" so the repo does not read as complete.
+What is missing is listed in the README under "Not done" and "Limitations".

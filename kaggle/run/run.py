@@ -5,7 +5,7 @@
 Rebuilds nothing: the data comes from the output of the smt-data-build kernel and its hashes must equal
 results/data_report.json. Trains the config (LoRA SFT on one T4), then for every split generates greedy answers and
 scores them with the agent's own scoring path. Small files only go to /kaggle/working/out (answers, scores, loss
-curve, speeds); the adapter stays on Kaggle (a job returns at most 3 MB per file).
+curve, speeds); the adapter stays in /kaggle/working/runs (a job returns at most 3 MB per file).
 Environment overrides for tests: SMT_INPUT, SMT_WORK, SMT_JOB.
 """
 

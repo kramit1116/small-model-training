@@ -67,7 +67,7 @@ How to read this:
   label ("Integrated Tax") where the schema wants `IGST`, which the agent's parser rejects (67 of 75 invalid); among answers that are
   valid, the invoice date is wrong in 54 of 70. Only three layouts were in training. Whether constrained decoding or more layouts fix
   this is untested.
-- The adapter and weights are not in the repo. The numbers can be recomputed from the answers files with `python -m smt.score`.
+- The adapter of the 2026-12-19 check run is on the Hub: [kramit1116/qwen3.5-0.8b-gst-invoice-lora](https://huggingface.co/kramit1116/qwen3.5-0.8b-gst-invoice-lora). Downloaded from there on 2026-12-20, it gave exactly the saved answers on all 150 test invoices. The other adapters are not published. The numbers can be recomputed from the answers files with `python -m smt.score`.
 
 ## Architecture
 
@@ -119,7 +119,7 @@ python -m smt.demo invoice.pdf --model Qwen/Qwen3.5-0.8B --adapter path/to/adapt
 ```
 
 Without `--model` the reader is the rules baseline, which gets no test invoice fully right (see the table), so the default demo shows the interface, not the
-fine-tuned model. The adapter is not in the repo; train one with `kaggle/run` (or use any LoRA folder) and pass it with `--adapter`. The output says whether the
+fine-tuned model. Pass the published adapter with `--adapter kramit1116/qwen3.5-0.8b-gst-invoice-lora`, or a LoRA folder you trained with `kaggle/run`. The output says whether the
 agent's parser accepts the answer; the exit code is 1 when it does not.
 
 The records file is produced by the data kernel (`kaggle/data-build`), which needs Tesseract and the vendored generator.
@@ -258,6 +258,6 @@ One more SFT r16 seed 1 training (same config and data hashes, `data_hash_check.
   variant exists to show this).
 - One training run per table row; three seeds exist only for r16 with 2,000 invoices. Preference tuning: round 1 was a no-op (bug), round 2 crashed, round 3 is a single run (one seed) and DPO did not help.
 - Test layouts differ from training layouts by design; the failures there are the main finding so far.
-- No model is released: no merged or quantized weights and no model card. `kaggle/run/run.py` does not keep the trained adapter as an output. The one-command demo (`make demo`) runs the rules reader; running the fine-tuned model needs an adapter you train yourself.
+- Only the LoRA adapter of the check run is released, with no merged or quantized weights. The one-command demo (`make demo`) runs the rules reader; the fine-tuned model runs with `--model` and `--adapter`.
 
 MIT licence, Amit Kumar Verma.

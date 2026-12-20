@@ -5,8 +5,8 @@
     python -m smt.demo invoice.pdf --model Qwen/Qwen3.5-0.8B --adapter path/to/adapter
 
 The default reader is the regex reader of invoice-audit-agent; it needs nothing but the packages of `.[data]`. With
-`--model` the page text goes to a causal language model (optionally with a LoRA adapter, which you train yourself with
-`kaggle/run`: no weights are shipped). Scanned pages need Tesseract. The answer is printed as it came, so a model that
+`--model` the page text goes to a causal language model (optionally with a LoRA adapter: a
+folder, or a Hub id such as kramit1116/qwen3.5-0.8b-gst-invoice-lora). Scanned pages need Tesseract. The answer is printed as it came, so a model that
 writes broken JSON shows broken JSON; `valid` says whether the agent's own parser accepts it.
 """
 
